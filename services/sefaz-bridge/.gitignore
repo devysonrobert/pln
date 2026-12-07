@@ -1,0 +1,11 @@
+node_modules/
+lib/
+.env*
+*.log
+.firebase/
+*.pfx
+*.p12
+*.key
+*.pem
+service-account*.json
+credentials*.json

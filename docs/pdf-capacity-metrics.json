@@ -1,0 +1,16 @@
+{
+  "references": 200,
+  "variations": 10000,
+  "photos": 200,
+  "photoDimensions": [
+    933,
+    1400
+  ],
+  "fixtureBytes": 280518,
+  "pdfBytes": 59401843,
+  "pages": 1001,
+  "durationMs": 41778,
+  "generationPeakRssKiB": 810500,
+  "inspectionPeakRssKiB": 812548,
+  "environment": "Node v24.22.1 / local generator; no network or browser image decoding"
+}

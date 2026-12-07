@@ -1,0 +1,16 @@
+{
+  "csv_rows": 10000,
+  "references": 200,
+  "pieces": 50005000,
+  "last_csv_row": {
+    "Referência": "QA199",
+    "Descrição": "DEMONSTRAÇÃO — CAPACIDADE 199",
+    "Cor": "Cor 49",
+    "Quantidade": "10000",
+    "Observação": ""
+  },
+  "pdf_pages": 1009,
+  "pdf_bytes": 4480253,
+  "photos": 0,
+  "environment": "Chrome preview local; actual UI CSV upload, reload recovery, staged save, CSV export and PDF download"
+}

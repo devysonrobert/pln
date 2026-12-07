@@ -1,0 +1,11 @@
+{
+  "functions": [
+    {
+      "source": ".",
+      "codebase": "pln-sefaz-bridge",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", ".git", ".env*", "*.log", "tests", "src", "scripts", "README.md", "firestore.new-project.rules", "firebase.new-project.json"],
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+    }
+  ]
+}

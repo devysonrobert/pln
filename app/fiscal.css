@@ -1,0 +1,309 @@
+.fiscal-workspace{display:grid;gap:24px;min-width:0;color:#252a32}
+.fiscal-toolbar{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #e0e5ed}
+.fiscal-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.fiscal-tabs button{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid transparent;border-radius:8px;padding:11px 14px;color:#69768a;font:inherit;font-size:.93rem;cursor:pointer}
+.fiscal-tabs button.active{color:#252a32;background:#fff;border-color:#dfe5ec;box-shadow:0 2px 4px #19223206}
+.fiscal-tabs button:hover:not(:disabled){background:#fff;color:#252a32}
+.fiscal-tabs button:disabled{opacity:.55;cursor:wait}
+.fiscal-company-select{display:flex;align-items:center;gap:9px;padding:0 11px;max-width:470px;border:1px solid #d9e0e9;border-radius:8px;background:#fff;color:#8792a2;min-width:230px}
+.fiscal-company-select svg{flex-shrink:0}
+.fiscal-company-select select{min-height:42px;max-width:100%;min-width:0;width:100%;border:0;background:transparent;color:#394252;font:inherit;font-size:.84rem;cursor:pointer;padding:8px 3px}
+.fiscal-company-select:focus-within,.fiscal-search:focus-within{outline:2px solid #bc8a34;outline-offset:2px}
+.fiscal-company-select select:focus{outline:0}
+.fiscal-selected-context{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:-5px;font-size:.8rem;color:#768295}
+.fiscal-selected-context>span{display:flex;flex-wrap:wrap;gap:8px 13px}
+.fiscal-selected-context strong{color:#4f5b6c;font-weight:500}
+.fiscal-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.fiscal-heading h2{font-size:1.4rem;letter-spacing:-.035em;font-weight:600;margin:0 0 7px}
+.fiscal-heading p{margin:0;color:#6c798d;font-size:.94rem;line-height:1.6}
+.fiscal-actions{display:flex;gap:9px;flex-wrap:wrap}
+.fiscal-connection-note{display:flex;align-items:center;gap:16px;border:1px solid #e2e6ed;border-radius:11px;background:#fafbfc;padding:20px 22px}
+.fiscal-connection-icon{display:grid;place-items:center;flex-shrink:0;width:45px;height:45px;background:#fff;border:1px solid #e3e5e9;border-radius:11px;color:#957134}
+.fiscal-connection-note>div{flex:1}
+.fiscal-connection-note strong{font-size:.94rem;font-weight:500}
+.fiscal-connection-note p{margin:5px 0 0;color:#768296;font-size:.84rem;line-height:1.6}
+.fiscal-connection-note .button{white-space:nowrap;font-size:.83rem}
+.fiscal-company-filters{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.fiscal-search{display:flex;align-items:center;gap:10px;flex:1;max-width:600px;min-width:240px;min-height:43px;padding:0 12px;border:1px solid #d9e0e9;border-radius:8px;background:#fff;color:#8b96a8}
+.fiscal-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:11px 0;color:#303a48;font:inherit;font-size:.87rem}
+.fiscal-search button{display:grid;place-items:center;border:0;background:transparent;color:#7c899b;cursor:pointer;padding:5px}
+.fiscal-checkbox{display:flex;align-items:center;gap:8px;font-size:.82rem;color:#6c788a;cursor:pointer}
+.fiscal-checkbox input{width:15px;height:15px;accent-color:#ad7d2c}
+.fiscal-result-count{margin-left:auto;color:#7d899a;font-size:.8rem}
+.fiscal-company-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.fiscal-company-card{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid #e0e5ec;border-radius:12px;box-shadow:0 3px 12px #1a223103;overflow:hidden;transition:box-shadow .16s ease,border-color .16s ease}
+.fiscal-company-card:hover{border-color:#cdd6e1;box-shadow:0 6px 20px #1a223107}
+.fiscal-company-card.is-archived{background:#fafbfc}
+.fiscal-company-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:21px 22px 0}
+.fiscal-company-icon{display:grid;place-items:center;width:43px;height:43px;border:1px solid #e7e1d5;border-radius:10px;background:#fcfaf6;color:#9b7940}
+.fiscal-badge{display:inline-flex;font-size:.72rem;font-weight:400;border:1px solid #e0e5eb;background:#f7f8fa;border-radius:6px;padding:5px 8px;color:#69788d;white-space:nowrap}
+.fiscal-badge.archived{background:#f2f3f5;border-color:#e2e4e8;color:#828a97}
+.fiscal-company-identity{padding:19px 22px 22px;flex:1;overflow-wrap:anywhere}
+.fiscal-company-identity h3{font-size:1.07rem;letter-spacing:-.02em;font-weight:600;margin:0 0 7px;line-height:1.4}
+.fiscal-company-identity p{margin:0 0 10px;font-size:.82rem;color:#798598;line-height:1.5}
+.fiscal-company-identity>span{font-size:.8rem;color:#748093;font-variant-numeric:tabular-nums}
+.fiscal-company-status{margin:0 22px;padding:17px 0;border-top:1px solid #e9ecf1;display:grid;gap:12px;font-size:.79rem}
+.fiscal-company-status>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fiscal-company-status dt{display:flex;align-items:center;gap:7px;color:#748094}
+.fiscal-company-status dt svg{color:#8994a4}
+.fiscal-company-status dd{margin:0;color:#667286;font-size:.77rem}
+.fiscal-company-card>footer{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e9ecf1;padding:11px 16px 11px 22px;background:#fcfcfd}
+.fiscal-company-card>footer>div{display:flex;gap:2px}
+.fiscal-text-button{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#697689;padding:7px 0;font:inherit;font-size:.8rem;cursor:pointer;text-align:left}
+.fiscal-text-button:hover{color:#906a2b}
+.fiscal-icon-button{display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#748195;width:34px;height:34px;cursor:pointer}
+.fiscal-icon-button:hover:not(:disabled){background:#f0f2f5;color:#303a47}
+.fiscal-icon-button:disabled{opacity:.45;cursor:wait}
+.fiscal-footnote{display:flex;align-items:flex-start;gap:8px;margin:0;color:#8590a0;font-size:.78rem;line-height:1.6}
+.fiscal-footnote svg{flex-shrink:0;margin-top:2px}
+.fiscal-empty{display:grid;justify-items:center;text-align:center;gap:13px;background:#fff;border:1px solid #e1e6ed;border-radius:12px;padding:57px 24px}
+.fiscal-empty>span{display:grid;place-items:center;width:62px;height:62px;border-radius:15px;border:1px solid #e7dfcf;background:#fcfaf5;color:#a08450;margin-bottom:7px}
+.fiscal-empty h3{font-size:1.2rem;font-weight:500;letter-spacing:-.025em;margin:0}
+.fiscal-empty p{max-width:480px;font-size:.9rem;line-height:1.7;margin:0 0 8px;color:#788599}
+.fiscal-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:230px;color:#7d899b;font-size:.93rem}
+.fiscal-error{display:flex;align-items:center;gap:12px;padding:15px 17px;background:#fff7f5;border:1px solid #edcec7;border-radius:9px;color:#a45143;font-size:.87rem;line-height:1.5}
+.fiscal-error>div{flex:1}
+.fiscal-error svg{flex-shrink:0}
+.fiscal-error p{margin:4px 0 0;font-size:.83rem}
+.fiscal-error.compact{align-items:flex-start}
+.fiscal-form{display:grid;gap:21px;border:0;margin:0;min-width:0;padding:27px 30px}
+.fiscal-form:disabled{opacity:.7}
+.fiscal-form label{display:grid;gap:8px;font-size:.9rem}
+.fiscal-form label>span{font-weight:500}
+.fiscal-form small{font-size:.78rem;font-weight:400;color:#7b8799;line-height:1.5}
+.fiscal-form input,.fiscal-form select{width:100%;min-height:43px;max-width:100%;box-sizing:border-box;border:1px solid #d7dfea;border-radius:7px;padding:10px 12px;background:#fff;color:#303a48;font:inherit;font-size:.93rem}
+.fiscal-form input:focus,.fiscal-form select:focus{outline:2px solid #bc8a34;outline-offset:2px}
+.fiscal-form input[readonly]{background:#f8f9fb;color:#657286}
+.fiscal-form-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(110px,1fr);gap:19px;align-items:start}
+.fiscal-form-note{display:flex;align-items:flex-start;gap:10px;border:1px solid #e1e6ed;background:#fafbfc;border-radius:9px;padding:14px 15px;color:#6e7b8e;font-size:.83rem;line-height:1.65}
+.fiscal-form-note svg{flex-shrink:0;margin-top:3px;color:#9b7b42}
+.fiscal-form-note p{margin:0}
+.fiscal-modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:19px 30px;border-top:1px solid #e2e7ee;background:#fafbfc;position:sticky;bottom:0}
+.fiscal-dialog-content{display:grid;gap:21px;padding:27px 30px;color:#606d80;font-size:.93rem;line-height:1.7}
+.fiscal-dialog-content>p{margin:0}
+.fiscal-dialog-company{display:grid;gap:5px;padding-bottom:17px;border-bottom:1px solid #e5e9ef}
+.fiscal-dialog-company strong{color:#303946;font-weight:500;font-size:1rem}
+.fiscal-dialog-company span{font-size:.84rem;color:#7d8899;font-variant-numeric:tabular-nums}
+.fiscal-requirements{display:grid;gap:20px;margin:0;padding-left:22px;color:#8b754c}
+.fiscal-requirements li{padding-left:5px}
+.fiscal-requirements strong{color:#353f4e;font-weight:500;font-size:.94rem}
+.fiscal-requirements p{margin:6px 0 0;color:#748195;font-size:.86rem;line-height:1.7}
+.fiscal-requirements b{font-weight:500;color:#576477}
+@media(max-width:1250px){.fiscal-company-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fiscal-company-select{max-width:400px}.fiscal-toolbar{gap:14px}}
+@media(max-width:850px){.fiscal-toolbar{align-items:stretch}.fiscal-company-select{max-width:none;width:100%}.fiscal-heading{flex-direction:column;align-items:flex-start}.fiscal-connection-note{flex-wrap:wrap}.fiscal-connection-note>div{min-width:190px}.fiscal-company-filters{gap:14px}.fiscal-search{max-width:none;flex-basis:100%}}
+@media(max-width:600px){.fiscal-workspace{gap:19px}.fiscal-tabs{width:100%;gap:3px}.fiscal-tabs button{font-size:.84rem;padding:10px 9px;gap:7px}.fiscal-company-select{min-width:0}.fiscal-company-select select{font-size:.82rem}.fiscal-company-grid{grid-template-columns:1fr;gap:14px}.fiscal-heading h2{font-size:1.25rem}.fiscal-heading p{font-size:.87rem}.fiscal-actions{width:100%}.fiscal-actions .button{flex:1;justify-content:center;font-size:.84rem}.fiscal-connection-note{padding:17px;gap:12px}.fiscal-connection-note .button{margin-left:57px}.fiscal-selected-context{align-items:flex-start}.fiscal-selected-context .fiscal-text-button{flex-shrink:0}.fiscal-empty{padding:40px 20px}.fiscal-error{align-items:flex-start;flex-wrap:wrap}.fiscal-form,.fiscal-dialog-content{padding:22px 19px}.fiscal-form-grid{grid-template-columns:1fr}.fiscal-modal-actions{padding:16px 19px}.fiscal-form input,.fiscal-form select{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.fiscal-company-card{transition:none}}
+.fiscal-company-certificate-action{padding:0 22px 18px;display:grid;gap:8px}
+.fiscal-company-certificate-action .button{width:100%;justify-content:flex-start;min-height:38px;font-size:.79rem;padding:9px 11px}
+.fiscal-company-certificate-action .button svg:last-child:not(:first-child){margin-left:auto}
+.modal:has(.fiscal-certificate-dialog){width:min(670px,calc(100vw - 40px))}
+.modal:has(.fiscal-certificate-dialog) .modal-inner{display:flex;flex-direction:column;max-height:calc(100dvh - 52px)}
+.modal:has(.fiscal-certificate-dialog) .modal-header{flex-shrink:0}
+.fiscal-certificate-dialog{display:flex;flex-direction:column;min-height:0}
+.fiscal-certificate-scroll{display:flex;flex-direction:column;gap:20px;padding:24px 28px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9d1dd transparent;min-height:0}
+.fiscal-certificate-company{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding-bottom:18px;border-bottom:1px solid #e5e9ef}
+.fiscal-certificate-company>span{display:grid;gap:6px;min-width:0}
+.fiscal-certificate-company strong{font-size:1rem;font-weight:500;line-height:1.45;color:#303a48;overflow-wrap:anywhere}
+.fiscal-certificate-company small{font-size:.79rem;line-height:1.5;color:#7c889a}
+.fiscal-certificate-company>span>span{font-size:.82rem;color:#7a8799;font-variant-numeric:tabular-nums}
+.fiscal-certificate-loading{display:flex;gap:11px;align-items:center;justify-content:center;min-height:150px;color:#7d899b;font-size:.88rem}
+.fiscal-certificate-empty{display:flex;align-items:flex-start;gap:14px}
+.fiscal-certificate-empty>span{display:grid;place-items:center;width:49px;height:49px;border:1px solid #e7dfd0;border-radius:12px;background:#fcfaf6;color:#a0824d;flex-shrink:0}
+.fiscal-certificate-empty strong{display:block;font-size:.94rem;font-weight:500;margin:2px 0 6px}
+.fiscal-certificate-empty p{margin:0;font-size:.81rem;color:#7c889a;line-height:1.6}
+.fiscal-certificate-success{display:flex;align-items:flex-start;gap:11px;border:1px solid #dce6df;background:#f6faf7;color:#527260;border-radius:9px;padding:14px;font-size:.83rem;line-height:1.6}
+.fiscal-certificate-success svg{flex-shrink:0;margin-top:2px}
+.fiscal-certificate-success p{margin:0}
+.fiscal-certificate-retry{display:grid;gap:11px;padding:15px;border:1px solid #e6dbc7;border-radius:9px;background:#fcf9f2}
+.fiscal-certificate-retry>strong{font-size:.84rem;font-weight:500;color:#8c6c3b}
+.fiscal-certificate-retry p{margin:0;font-size:.78rem;color:#8d7b60;line-height:1.7}
+.fiscal-certificate-retry>div{display:flex;gap:8px;flex-wrap:wrap}
+.fiscal-certificate-retry .button{font-size:.77rem;min-height:35px;padding:8px 10px}
+.fiscal-certificate-details{display:grid;gap:19px;border:1px solid #e2e7ed;background:#fff;border-radius:10px;padding:18px;min-width:0}
+.fiscal-certificate-details>header{display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap}
+.fiscal-certificate-details>header>span:first-child{display:flex;align-items:center;gap:8px;color:#69788c}
+.fiscal-certificate-details strong{font-size:.88rem;font-weight:500;color:#354051}
+.fiscal-certificate-validity{font-size:.69rem;padding:5px 7px;border:1px solid #e1e6ec;border-radius:5px;background:#f7f8fa;color:#69778b}
+.fiscal-certificate-validity.expired,.fiscal-certificate-validity.not_yet_valid{border-color:#ead8c6;background:#fcf7ef;color:#9d713c}
+.fiscal-certificate-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;margin:0}
+.fiscal-certificate-details dt{font-size:.73rem;color:#8b96a6;margin-bottom:6px}
+.fiscal-certificate-details dd{display:flex;align-items:center;gap:5px;margin:0;color:#526075;font-size:.8rem;line-height:1.6;overflow-wrap:anywhere}
+.fiscal-certificate-details dd svg{flex-shrink:0;color:#7c937e}
+.fiscal-certificate-details details{border-top:1px solid #e7ebf0;padding-top:14px}
+.fiscal-certificate-details summary{font-size:.76rem;color:#7c889c;cursor:pointer;padding:2px 0;line-height:1.5}
+.fiscal-certificate-details details[open] summary{margin-bottom:17px}
+.fiscal-certificate-details details dl{grid-template-columns:1fr}
+.fiscal-certificate-details .fiscal-certificate-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.71rem;word-break:break-all}
+.fiscal-certificate-details>p{display:flex;align-items:center;gap:7px;margin:0;border-top:1px solid #e7ebf0;padding-top:14px;font-size:.77rem;color:#8a94a4}
+.fiscal-certificate-details>p svg{flex-shrink:0}
+.fiscal-certificate-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.fiscal-certificate-actions .button{font-size:.81rem;min-height:37px}
+.fiscal-certificate-unlink{display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;font:inherit;font-size:.78rem;cursor:pointer;color:#956e63;padding:9px 0}
+.fiscal-certificate-unlink:disabled{opacity:.4;cursor:default}
+.fiscal-certificate-unlink-confirm{display:grid;gap:12px;padding:17px;border:1px solid #e7d4cc;border-radius:9px;background:#fcf8f5}
+.fiscal-certificate-unlink-confirm>strong{font-size:.87rem;font-weight:500;color:#755c52}
+.fiscal-certificate-unlink-confirm p{font-size:.81rem;line-height:1.7;margin:0;color:#947d73}
+.fiscal-certificate-unlink-confirm>div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:5px}
+.fiscal-certificate-unlink-confirm .button{font-size:.79rem;min-height:37px}
+.fiscal-certificate-upload{min-width:0}
+.fiscal-certificate-upload>fieldset{display:grid;gap:20px;border:0;padding:0;margin:0;min-width:0}
+.fiscal-certificate-upload>fieldset:disabled{opacity:.65}
+.fiscal-certificate-file{display:grid;gap:15px;padding:19px;border:1px dashed #cdd6e1;border-radius:9px;background:#fafbfc;min-width:0}
+.fiscal-certificate-file>span{display:grid;justify-items:center;gap:8px;color:#8d7a56;text-align:center;min-width:0}
+.fiscal-certificate-file strong{font-size:.86rem;color:#536175;font-weight:500;overflow-wrap:anywhere;max-width:100%}
+.fiscal-certificate-file small{font-size:.74rem;color:#8994a5;line-height:1.6}
+.fiscal-certificate-file input{width:100%;min-width:0;max-width:100%;font:inherit;font-size:.77rem;color:#7d899b}
+.fiscal-certificate-file input::file-selector-button{font:inherit;border:1px solid #d8e0e9;border-radius:6px;background:#fff;color:#5d6b80;padding:9px 12px;margin-right:11px;cursor:pointer}
+.fiscal-certificate-password{display:grid;gap:8px;font-size:.86rem;color:#506075}
+.fiscal-certificate-password input{box-sizing:border-box;max-width:100%;min-height:43px;border:1px solid #d5dfe9;border-radius:7px;background:#fff;padding:10px 12px;font:inherit;font-size:.94rem;color:#303c4e}
+.fiscal-certificate-password input:focus,.fiscal-certificate-file input:focus-visible{outline:2px solid #bc8a34;outline-offset:2px}
+.fiscal-certificate-password small{font-size:.74rem;color:#8a96a6;line-height:1.6}
+.fiscal-certificate-consent{display:flex;align-items:flex-start;gap:10px;font-size:.79rem;color:#718096;line-height:1.7;cursor:pointer}
+.fiscal-certificate-consent input{width:16px;height:16px;flex-shrink:0;margin-top:3px;accent-color:#b28537}
+.fiscal-certificate-storage,.fiscal-certificate-scope{display:flex;align-items:flex-start;gap:8px;margin:0;color:#8d98a7;font-size:.73rem;line-height:1.7}
+.fiscal-certificate-storage svg,.fiscal-certificate-scope svg{flex-shrink:0;margin-top:3px}
+.fiscal-certificate-scope{border-top:1px solid #e5e9ef;padding-top:17px}
+.fiscal-certificate-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:18px 24px;background:#fafbfc;border-top:1px solid #e2e7ef;flex-shrink:0}
+.fiscal-certificate-footer>span{display:flex;align-items:center;gap:7px;font-size:.72rem;color:#8390a2;line-height:1.6}
+.fiscal-certificate-footer>span svg{flex-shrink:0}
+.fiscal-certificate-footer>div{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.fiscal-certificate-footer .button{font-size:.79rem;min-height:39px;padding:9px 12px}
+@media(max-width:600px){.modal:has(.fiscal-certificate-dialog){width:calc(100vw - 16px);max-height:calc(100dvh - 24px)}.modal:has(.fiscal-certificate-dialog) .modal-inner{max-height:calc(100dvh - 24px)}.fiscal-certificate-scroll{padding:21px 18px;gap:18px}.fiscal-certificate-footer{padding:15px 18px;gap:11px}.fiscal-certificate-footer>span{flex-basis:100%}.fiscal-certificate-details{padding:15px}.fiscal-certificate-details dl{grid-template-columns:1fr}.fiscal-certificate-file{padding:16px}.fiscal-certificate-password input{font-size:16px}.fiscal-certificate-footer .button{font-size:.77rem}.fiscal-company-certificate-action{padding-bottom:17px}}
+
+/* SEFAZ: a separate, explicitly scoped consultation after the certificate vault. */
+.fiscal-certificate-connection{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px;border:1px solid #e2e7ee;border-radius:9px;background:#fafbfc}
+.fiscal-certificate-connection strong{font-size:1rem;font-weight:500;color:#334155}
+.fiscal-certificate-connection p{margin:5px 0 0;color:#475569;font-size:1rem;line-height:1.65}
+.fiscal-certificate-connection .button{flex-shrink:0;font-size:.875rem;min-height:42px}
+.modal:has(.fiscal-sefaz-dialog){width:min(780px,calc(100vw - 40px))}
+.modal:has(.fiscal-sefaz-dialog) .modal-inner{display:flex;flex-direction:column;max-height:calc(100dvh - 52px)}
+.modal:has(.fiscal-sefaz-dialog) .modal-header{flex-shrink:0}
+.fiscal-sefaz-dialog{display:flex;flex-direction:column;min-height:0}
+.fiscal-sefaz-scroll{display:flex;flex-direction:column;gap:20px;padding:24px 28px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9d1dd transparent}
+.fiscal-sefaz-scroll .fiscal-certificate-company{margin-bottom:-4px}
+.fiscal-sefaz-environment{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fiscal-sefaz-environment>span{font-size:.875rem;font-weight:500;line-height:1.3;padding:6px 8px;border:1px solid #e3e7ed;border-radius:5px;color:#64748b;background:#f8f9fb}
+.fiscal-sefaz-environment>span:first-child{background:#fcf8ef;border-color:#e9dcc3;color:#9a753c}
+.fiscal-sefaz-environment>small{margin-left:auto;font-size:.8125rem;color:#64748b}
+.fiscal-sefaz-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}
+.fiscal-sefaz-stages>li{display:grid;align-content:start;gap:13px;padding:16px 14px;border:1px solid #e4e9ef;border-radius:9px;background:linear-gradient(145deg,#fff,#fafbfc);min-width:0}
+.fiscal-sefaz-stage-icon{display:grid;place-items:center;width:33px;height:33px;border:1px solid #e5e9ef;border-radius:8px;color:#8390a3;background:#fff;box-shadow:0 1px 2px rgba(30,44,63,.025)}
+.fiscal-sefaz-stages>li.complete .fiscal-sefaz-stage-icon{color:#94733e;border-color:#e8deca;background:#fcfaf5}
+.fiscal-sefaz-stages small{display:block;font-size:.75rem;line-height:1.5;letter-spacing:.065em;color:#64748b;margin-bottom:7px}
+.fiscal-sefaz-stages strong{display:block;font-size:.9375rem;font-weight:500;line-height:1.55;color:#334155;overflow-wrap:anywhere}
+.fiscal-sefaz-stages p{margin:5px 0 0;color:#475569;font-size:.875rem;line-height:1.65}
+.fiscal-sefaz-notice{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border:1px solid #e1e7ef;border-radius:8px;background:#f8fafc;color:#475569;font-size:.875rem;line-height:1.7}
+.fiscal-sefaz-notice>svg{flex-shrink:0;margin-top:3px;color:#8694a8}
+.fiscal-sefaz-notice p{margin:0}
+.fiscal-sefaz-notice strong{display:block;font-size:.9375rem;font-weight:500;color:#334155;margin-bottom:4px}
+.fiscal-sefaz-notice .fiscal-text-button{margin-top:9px;font-size:.875rem}
+.fiscal-sefaz-activation{display:flex;align-items:flex-start;gap:14px;padding:20px;border:1px solid #e8e0d3;border-radius:10px;background:linear-gradient(135deg,#fdfbf7,#fff)}
+.fiscal-sefaz-activation>span{display:grid;place-items:center;flex-shrink:0;width:41px;height:41px;border:1px solid #ebe1d0;border-radius:10px;color:#a18451;background:#fffdf8}
+.fiscal-sefaz-activation strong{display:block;font-weight:500;color:#475569;font-size:1rem;line-height:1.6}
+.fiscal-sefaz-activation p{font-size:1rem;line-height:1.8;color:#475569;margin:7px 0}
+.fiscal-sefaz-activation small{display:block;font-size:.8125rem;line-height:1.7;color:#64748b}
+.fiscal-sefaz-result{display:grid;gap:14px;border:1px solid #e1e6ee;border-radius:10px;padding:20px;background:#fff;min-width:0}
+.fiscal-sefaz-result.verified{border-color:#d9e2ed;background:linear-gradient(145deg,#fff,#fcfdff)}
+.fiscal-sefaz-result>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.fiscal-sefaz-result>header>div{display:flex;align-items:center;gap:9px;color:#7b899d}
+.fiscal-sefaz-result.verified>header>div{color:#587394}
+.fiscal-sefaz-result strong{font-size:1rem;color:#334155;font-weight:500;line-height:1.5}
+.fiscal-sefaz-code{font-size:.875rem;border:1px solid #e2e7ef;border-radius:5px;padding:4px 7px;background:#f8fafc;color:#64748b;font-variant-numeric:tabular-nums}
+.fiscal-sefaz-result>p{margin:0;color:#475569;line-height:1.75;font-size:1rem;overflow-wrap:anywhere}
+.fiscal-sefaz-result>p.fiscal-sefaz-reason{font-size:.875rem;color:#64748b;padding-left:11px;border-left:2px solid #e3e8ef}
+.fiscal-sefaz-result dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 20px;margin:1px 0 0;padding-top:15px;border-top:1px solid #e9edf3}
+.fiscal-sefaz-result dt{color:#64748b;font-size:.875rem;margin-bottom:5px}
+.fiscal-sefaz-result dd{margin:0;color:#475569;font-size:.875rem;line-height:1.6;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fiscal-sefaz-result-scope{font-size:.875rem;line-height:1.75;color:#64748b;border-top:1px solid #e9edf3;padding-top:12px}
+.fiscal-sefaz-refresh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fiscal-sefaz-refresh>span{display:flex;align-items:center;gap:7px;font-size:.875rem;color:#715b38}
+.fiscal-sefaz-refresh .button{font-size:.875rem;min-height:42px;padding:8px 11px}
+.fiscal-sefaz-cooldown{display:flex;align-items:flex-start;gap:9px;font-size:.875rem;color:#715b38}
+.fiscal-sefaz-cooldown>svg{flex-shrink:0;margin-top:3px}
+.fiscal-sefaz-cooldown strong{font-weight:500;font-variant-numeric:tabular-nums}
+.fiscal-sefaz-cooldown small{display:block;font-size:.8125rem;color:#64748b;line-height:1.6;margin-top:4px}
+.fiscal-sefaz-consent{padding-top:4px;font-size:.875rem;color:#475569}
+.fiscal-sefaz-consent.disabled{opacity:.6;cursor:default}
+.fiscal-sefaz-history{border-top:1px solid #e6eaf0;padding-top:17px}
+.fiscal-sefaz-history summary{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:.875rem;color:#475569;list-style:none}
+.fiscal-sefaz-history summary::-webkit-details-marker{display:none}
+.fiscal-sefaz-history summary:after{content:'+';margin-left:auto;color:#9aa5b4;font-size:1rem}
+.fiscal-sefaz-history[open] summary:after{content:'−'}
+.fiscal-sefaz-history summary>span{font-size:.75rem;padding:2px 5px;background:#f0f3f7;border:1px solid #e5eaf0;border-radius:4px;font-variant-numeric:tabular-nums}
+.fiscal-sefaz-history ul{list-style:none;padding:7px 0 0;margin:0;max-height:235px;overflow-y:auto;scrollbar-width:thin}
+.fiscal-sefaz-history li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #edf0f5}
+.fiscal-sefaz-history li:last-child{border-bottom:0}
+.fiscal-sefaz-history li>div{display:grid;gap:5px}
+.fiscal-sefaz-history li strong{font-size:.9375rem;font-weight:500;color:#475569}
+.fiscal-sefaz-history li span{font-size:.875rem;color:#64748b;font-variant-numeric:tabular-nums}
+.fiscal-sefaz-history li>small{font-size:.75rem;color:#64748b;text-align:right;flex-shrink:0}
+.fiscal-sefaz-scope{display:flex;align-items:flex-start;gap:8px;margin:0;padding-top:16px;border-top:1px solid #e6eaf0;font-size:.875rem;line-height:1.8;color:#64748b}
+.fiscal-sefaz-scope svg{flex-shrink:0;margin-top:3px}
+.fiscal-sefaz-dialog button:focus-visible,.fiscal-sefaz-history summary:focus-visible,.fiscal-sefaz-consent input:focus-visible{outline:2px solid #bc8a34;outline-offset:3px}
+
+.fiscal-sefaz-scroll .fiscal-certificate-company>span>span{font-size:.875rem;color:#64748b}
+.fiscal-sefaz-scroll .fiscal-certificate-company small{font-size:.8125rem;color:#64748b}
+.fiscal-sefaz-dialog .fiscal-certificate-footer>span{font-size:.875rem;color:#64748b}
+.fiscal-sefaz-dialog .fiscal-certificate-footer .button{font-size:.875rem;min-height:42px}
+.fiscal-sefaz-dialog .fiscal-error,.fiscal-sefaz-dialog .fiscal-error p{font-size:.875rem}
+.fiscal-sefaz-dialog .fiscal-certificate-loading{font-size:1rem;color:#64748b}
+.fiscal-activation-panel{border:1px solid #e3e7ed;border-radius:10px;background:linear-gradient(140deg,#fff,#fafbfc);padding:18px 19px;display:grid;gap:14px;min-width:0}
+.fiscal-activation-panel>header{display:flex;align-items:flex-start;gap:12px}
+.fiscal-activation-icon{display:grid;place-items:center;width:37px;height:37px;flex-shrink:0;border:1px solid #e9e1d2;border-radius:9px;background:#fcfaf5;color:#987743}
+.fiscal-activation-panel>header>div{flex:1;min-width:0}
+.fiscal-activation-panel>header strong{display:block;font-size:.9375rem;line-height:1.5;font-weight:600;color:#334155}
+.fiscal-activation-panel>header p{font-size:.8125rem;line-height:1.65;color:#64748b;margin:4px 0 0}
+.fiscal-activation-panel>header .fiscal-icon-button{width:30px;height:30px;flex-shrink:0}
+.fiscal-activation-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-left:49px}
+.fiscal-activation-actions .button{font-size:.8125rem;min-height:39px;padding:8px 12px;gap:7px}
+.fiscal-activation-file-input{display:none}
+.fiscal-activation-caption{margin:0;font-size:.8125rem;line-height:1.65;color:#64748b;padding-left:49px}
+.fiscal-activation-feedback{display:flex;align-items:flex-start;gap:8px;font-size:.8125rem;line-height:1.65;color:#52657c;padding:10px 12px;border:1px solid #e1e7ef;border-radius:7px;background:#f8fafc}
+.fiscal-activation-feedback>svg{flex-shrink:0;margin-top:2px}
+.fiscal-activation-feedback.error{border-color:#efcfc7;background:#fff8f5;color:#a65745}
+.fiscal-activation-instructions{padding-top:12px;border-top:1px solid #e8ecf1;color:#64748b;font-size:.8125rem;line-height:1.7}
+.fiscal-activation-instructions summary{display:flex;align-items:center;gap:7px;color:#52657c;cursor:pointer;list-style:none;font-weight:500}
+.fiscal-activation-instructions summary::-webkit-details-marker{display:none}
+.fiscal-activation-instructions summary:after{content:'+';margin-left:auto;font-size:1rem;color:#8995a5}
+.fiscal-activation-instructions[open] summary:after{content:'−'}
+.fiscal-activation-instructions ol{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
+.fiscal-activation-instructions a{color:#715b38;text-decoration:underline;text-underline-offset:3px}
+.fiscal-activation-instructions a svg{vertical-align:-2px}
+.fiscal-activation-instructions code{display:inline-block;max-width:100%;font-size:.75rem;padding:3px 6px;background:#f0f3f6;border:1px solid #e3e8ef;border-radius:4px;color:#475569;overflow-wrap:anywhere}
+.fiscal-activation-instructions strong{font-weight:500;color:#475569}
+.fiscal-activation-instructions p{margin:11px 0 0}
+.fiscal-activation-instructions summary:focus-visible,.fiscal-activation-instructions a:focus-visible{outline:2px solid #bc8a34;outline-offset:3px}
+@media(max-width:600px){.fiscal-activation-panel{padding:15px}.fiscal-activation-actions,.fiscal-activation-caption{padding-left:0}.fiscal-activation-actions .button{flex:1;justify-content:center}.fiscal-activation-panel>header{gap:9px}.fiscal-activation-icon{width:33px;height:33px}}
+@media(max-width:600px){.modal:has(.fiscal-sefaz-dialog){width:calc(100vw - 16px);max-height:calc(100dvh - 24px)}.modal:has(.fiscal-sefaz-dialog) .modal-inner{max-height:calc(100dvh - 24px)}.fiscal-sefaz-scroll{padding:21px 18px;gap:18px}.fiscal-sefaz-environment>small{margin-left:0;flex-basis:100%;padding-top:3px}.fiscal-sefaz-stages{grid-template-columns:1fr;gap:8px}.fiscal-sefaz-stages>li{display:flex;align-items:flex-start;padding:13px;gap:12px}.fiscal-sefaz-stage-icon{flex-shrink:0}.fiscal-sefaz-stages small{margin-bottom:3px}.fiscal-sefaz-stages p{margin-top:3px}.fiscal-sefaz-activation{padding:16px;gap:12px}.fiscal-sefaz-result{padding:16px}.fiscal-sefaz-result dl{gap:13px}.fiscal-sefaz-result>header{align-items:flex-start}.fiscal-sefaz-history li{align-items:flex-start}.fiscal-sefaz-history li>small{max-width:90px;line-height:1.6}.fiscal-certificate-connection{align-items:flex-start;flex-direction:column;gap:13px}.fiscal-certificate-connection .button{align-self:flex-start}.fiscal-sefaz-refresh>span{font-size:.875rem}}
+
+.fiscal-pln-presets{display:grid;gap:16px;min-width:0}
+.fiscal-presets-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fiscal-presets-summary>div{display:grid;gap:3px;padding:13px 16px;border:1px solid #e0e5ed;border-radius:10px;background:#fff}
+.fiscal-presets-summary strong{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.fiscal-presets-summary span,.fiscal-presets-count,.fiscal-preset-state{font-size:.875rem;color:#566579}
+.fiscal-presets-notice{display:flex;align-items:flex-start;gap:9px;padding:12px 15px;color:#724c17;background:#fcf8ee;border:1px solid #e8dcc4;border-radius:9px}
+.fiscal-presets-notice svg{flex:none;margin-top:2px}.fiscal-presets-notice p,.fiscal-presets-count{margin:0}
+.fiscal-preset-list{display:grid;gap:6px}
+.fiscal-preset-list details{border:1px solid #e0e5ed;border-radius:8px;background:#fff;min-width:0}
+.fiscal-preset-list summary{cursor:pointer;padding:12px 14px;line-height:1.5}
+.fiscal-preset-key{display:inline-block;margin-right:12px;min-width:91px;font-variant-numeric:tabular-nums}
+.fiscal-preset-state{display:inline-block;margin-left:12px}
+.fiscal-preset-detail{display:grid;gap:8px;border-top:1px solid #edf0f5;padding:12px 15px;color:#4d5b6c}
+.fiscal-preset-detail p,.fiscal-preset-detail ul,.fiscal-preset-detail dd{margin:0}
+.fiscal-preset-detail ul{padding-left:20px;list-style:disc}
+.fiscal-preset-detail dt{font-weight:600}.fiscal-preset-alert{color:#8c541b}
+.fiscal-preset-links a{color:#34577c;text-decoration:underline;overflow-wrap:anywhere}
+@media(max-width:600px){.fiscal-presets-summary{grid-template-columns:1fr;gap:7px}.fiscal-preset-state{display:block;margin-left:0}.fiscal-pln-presets .fiscal-search,.fiscal-pln-presets .fiscal-company-select{min-width:0;width:100%}}
+
+.planner-history-table{overflow:auto;border:1px solid #dfe7e4;border-radius:12px;background:#fff}
+.planner-history-table table{border-collapse:collapse;text-align:left;width:100%;min-width:690px;box-sizing:border-box}
+.planner-history-table th,.planner-history-table td{padding:10px 12px;border-bottom:1px solid #edf1ef;font-size:13px;vertical-align:top}
+.planner-history-table thead th{background:#f4f8f6;color:#28493d;font-size:12px}
+.planner-history-table tbody tr:last-child>*{border-bottom:0}
+
+.fiscal-vault-source{display:grid;gap:4px;padding:12px 14px;border:1px solid #dce3ef;border-radius:9px;background:#f5f8ff;color:#2c405d;font-size:.9rem}
+.fiscal-distribution{min-width:0;overflow-wrap:anywhere}
+.fiscal-distribution p,.fiscal-distribution h3{margin:0}
+.fiscal-distribution-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.fiscal-distribution button{min-height:44px;max-width:100%;white-space:normal}
+.fiscal-distribution ul{padding-inline-start:20px}

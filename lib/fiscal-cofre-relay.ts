@@ -1,0 +1,47 @@
+import { sealSefazRequest } from "./fiscal-sefaz-protocol";
+import type { SefazBridgeContext, SefazBridgeSecret } from "./fiscal-sefaz-types";
+import { DISTRIBUTION_CONSENT, DISTRIBUTION_OPERATION } from "./fiscal-distribution-types";
+
+const enc = new TextEncoder();
+const purpose = "PLN-COFRE-SP-HOMOLOGATION-V1";
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const decode = (text: string) => Uint8Array.from(atob(text), character => character.charCodeAt(0));
+
+async function derive(master: string, scope: string) {
+  const bytes = decode(master);
+  try {
+    const key = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF", hash:"SHA-256", salt:enc.encode(purpose), info:enc.encode(scope)}, key, 256));
+  } finally { bytes.fill(0); }
+}
+
+export async function makeCofreBody(context: SefazBridgeContext, requestId: string, key: string, secret: SefazBridgeSecret, master: string) {
+  const derived = await derive(master, "cofre_protocol_v1:" + key);
+  try {
+    const envelope = await sealSefazRequest(context, requestId, secret, b64(derived));
+    return JSON.stringify({operation:"cofre_protocol_v1", key, envelope:JSON.stringify(envelope)});
+  } finally { derived.fill(0); }
+}
+
+async function relayMacKey(master: string) {
+  const bytes = await derive(master, "relay-hmac-v1");
+  try { return await crypto.subtle.importKey("raw", bytes, {name:"HMAC",hash:"SHA-256"},false, ["sign","verify"]); }
+  finally { bytes.fill(0); }
+}
+
+export async function sealDistribution(context: SefazBridgeContext, requestId: string, secret: SefazBridgeSecret, master: string) {
+  const derived = await derive(master, DISTRIBUTION_OPERATION + ":" + DISTRIBUTION_CONSENT);
+  try {
+    const envelope = await sealSefazRequest(context, requestId, secret, b64(derived));
+    return JSON.stringify({operation:DISTRIBUTION_OPERATION, consent:DISTRIBUTION_CONSENT, envelope:JSON.stringify(envelope)});
+  } finally { derived.fill(0); }
+}
+function proofInput(body: string, time: string) { return enc.encode("pln-cofre-relay-v1\n" + time + "\n" + body); }
+export async function signCofreRelay(master: string, body: string, time: string) {
+  return b64(new Uint8Array(await crypto.subtle.sign("HMAC", await relayMacKey(master), proofInput(body,time))));
+}
+export async function verifyCofreRelay(master: string, body: string, time: string, signature: string, now = Date.now()) {
+  if (!/^\d{13}$/.test(time) || Number(time) > now + 5_000 || Number(time) < now - 30_000 ||
+      !/^[a-zA-Z0-9+/]{43}=$/.test(signature)) return false;
+  return crypto.subtle.verify("HMAC", await relayMacKey(master), decode(signature), proofInput(body,time));
+}

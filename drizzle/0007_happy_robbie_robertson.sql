@@ -1,0 +1,1 @@
+CREATE INDEX `receivables_title_note_match` ON `receivables_titles` (`owner_id`,`base_id`,`note_key`,`duplicata_key`);
