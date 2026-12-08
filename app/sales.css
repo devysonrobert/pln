@@ -559,7 +559,70 @@
   .sales-customer-table tbody tr:last-child { border-bottom: 0; }
   .sales-customer-table td, .sales-customer-table td:first-child, .sales-customer-table td:last-child { display: block; padding: 0; border: 0; min-width: 0; }
   .sales-customer-table td:nth-child(1) { grid-area: name; }
-  .sales-customer-table td:nth-child(2) { grid-area: contact; padding-left: 46px; }
-  .sales-customer-table td:nth-child(3) { grid-area: terms; align-self: center; padding-left: 46px; color: var(--muted); }
+  .sales-customer-table td:nth-child(2) { grid-area: contact; }
+  .sales-customer-table td:nth-child(3) { grid-area: terms; align-self: center; color: var(--muted); }
   .sales-customer-table td:nth-child(4) { grid-area: actions; }
 }
+
+/* ── Comercial enxuto ─────────────────────────────────────────────
+   Uma superfície por tela, abas sublinhadas, números em faixa única,
+   linhas inteiras clicáveis. Mesmas cores do ERP; menos caixas. */
+.sales-workspace-toolbar { margin: 0 0 22px; padding-bottom: 0; border-bottom: 1px solid var(--line); align-items: flex-end; }
+.sales-tabs { padding: 0; gap: 22px; border: 0; border-radius: 0; background: none; }
+.sales-tabs button { padding: 10px 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; font-size: 13px; font-weight: 500; gap: 0; }
+.sales-tabs button svg { display: none; }
+.sales-tabs button:hover { background: none; color: var(--ink); }
+.sales-tabs button.active { background: none; box-shadow: none; border-color: var(--ink); color: var(--ink); }
+.sales-toolbar-actions { padding-bottom: 8px; }
+
+/* Números do resumo numa faixa só, sem ícones nem setas. */
+.sales-overview-title { display: none; }
+.sales-kpis { gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.sales-kpi { border: 0; border-radius: 0; padding: 18px 22px; gap: 6px; background: none; }
+.sales-kpi + .sales-kpi { border-left: 1px solid var(--line); }
+.sales-kpi:hover { transform: none; box-shadow: none; background: #fafbfc; }
+.sales-kpi-label { font-size: 12px; }
+.sales-kpi-label svg, .sales-kpi > span:last-child svg { display: none; }
+.sales-kpi > strong { font-size: clamp(20px, 1.7vw, 26px); letter-spacing: -.5px; }
+.sales-kpi > span:last-child { font-size: 11px; }
+.sales-overview { gap: 18px; }
+.sales-dashboard-grid { grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); align-items: start; }
+.sales-dashboard-side { display: grid; gap: 18px; min-width: 0; }
+.sales-pipeline .sales-panel-heading svg { display: none; }
+
+/* Listas: busca, filtros e ações numa linha; linha inteira abre o documento. */
+.sales-list-panel .sales-list-toolbar { padding: 14px 18px; gap: 10px; }
+.sales-list-panel .sales-proposal-list-actions { margin-left: auto; display: flex; gap: 8px; }
+.sales-list-panel .sales-result-count { margin-left: 4px; }
+.sales-row-link { cursor: pointer; }
+.sales-row-link:hover { background: #f8f9fb; }
+.sales-row-link .sales-col-open .icon-button { opacity: 0; transition: opacity .12s; }
+.sales-row-link:hover .sales-col-open .icon-button, .sales-row-link:focus-within .sales-col-open .icon-button { opacity: 1; }
+@media (min-width: 641px) {
+  .sales-doc-table th:first-child, .sales-doc-table td:first-child { padding-left: 20px; }
+  .sales-doc-table td { padding-top: 12px; padding-bottom: 12px; }
+}
+.sales-status { border: 0; background: none; padding: 0; font-size: 11px; }
+.sales-status > i { width: 6px; height: 6px; }
+@media (max-width: 1250px) {
+  .sales-kpis { grid-template-columns: 1fr 1fr; gap: 0; }
+  .sales-kpi:nth-child(3) { border-left: 0; }
+  .sales-kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .sales-kpi { padding: 14px 16px; }
+  .sales-tabs { gap: 18px; }
+  .sales-dashboard-grid { grid-template-columns: 1fr; }
+  .sales-list-panel .sales-proposal-list-actions { margin-left: 0; width: 100%; }
+  .sales-list-panel .sales-proposal-list-actions .button { flex: 1; }
+  .sales-row-link .sales-col-open .icon-button { opacity: 1; }
+  .sales-doc-table .sales-col-date.sales-col-empty { display: none; }
+  .sales-doc-table tbody tr { grid-template-areas: "doc open" "customer value" "status date"; }
+}
+@media (prefers-reduced-motion: reduce) { .sales-row-link .sales-col-open .icon-button { transition: none; } }
+.sales-order-stages { gap: 14px; padding: 18px 22px; }
+.sales-order-stages > button > span { font-size: 12px; }
+.sales-stage-track { margin: 8px 0 4px; }
+.sales-dashboard-grid .sales-panel-heading { padding-top: 16px; padding-bottom: 16px; }
+.sales-customer-table td { padding-top: 12px; padding-bottom: 12px; }
+@media (max-width: 640px) { .sales-customer-table td, .sales-customer-table td:first-child, .sales-customer-table td:last-child { padding: 0; } }
