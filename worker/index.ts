@@ -6,6 +6,8 @@ import { verifyAccessRequest, withIdentity } from "../lib/access-auth";
 const SIGN_IN_PATH = "/signin-with-chatgpt";
 const SIGN_OUT_PATH = "/signout-with-chatgpt";
 const ACCESS_LOGOUT_PATH = "/cdn-cgi/access/logout";
+// Exact match only (no prefix), so encoded path tricks cannot reach other routes.
+const PUBLIC_ACERVO_PHOTO = /^\/api\/acervo-publico\/photos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function safeReturnTo(url: URL): string {
   const value = url.searchParams.get("return_to") ?? "/";
@@ -52,11 +54,18 @@ const worker = {
       return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
     }
 
-    // Production: every request must carry a valid Cloudflare Access JWT.
+    const url = new URL(request.url);
+    // Server-to-server gallery feed: protected by its own read key (lib/public-acervo-access.ts),
+    // never by user identity. Identity headers are stripped so it can't impersonate a user.
+    // Needs an Access bypass/service-token rule for this path to reach the Worker.
+    if (PUBLIC_ACERVO_PHOTO.test(url.pathname)) {
+      return runWithConnectorBinding(undefined, () => handler.fetch(withIdentity(request, null), env, ctx));
+    }
+
+    // Production: every other request must carry a valid Cloudflare Access JWT.
     const auth = await verifyAccessRequest(request, env);
     if (!auth.ok) return denied(auth.status, auth.reason);
 
-    const url = new URL(request.url);
     if (url.pathname === SIGN_IN_PATH || url.pathname === "/callback") {
       return Response.redirect(new URL(safeReturnTo(url), url.origin).toString(), 302);
     }
