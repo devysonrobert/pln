@@ -99,6 +99,8 @@ export interface PortfolioParsedCsv {
   issues: PortfolioIssue[];
   errorCount: number;
   warningCount: number;
+  /** Records equal to an earlier record in every column. Kept in totals; reported for reconciliation. */
+  duplicateRowCount: number;
   delimiter: string;
 }
 

@@ -23,7 +23,7 @@ import { openSefazRequest, sealSefazResponse } from ${JSON.stringify(path.join(r
 import { env } from 'cloudflare:workers';
 let outboundCount = 0;
 globalThis.fetch = async (url, options) => {
-  if (url !== ${JSON.stringify(fixture.envelope.expectedUrl)} || options?.method !== 'POST' || options?.redirect !== 'error') throw new Error('Unexpected synthetic outbound destination');
+  if (url !== ${JSON.stringify(fixture.envelope.expectedUrl)} || options?.method !== 'POST' || options?.redirect !== 'manual') throw new Error('Unexpected synthetic outbound destination');
   outboundCount++;
   const opened = await openSefazRequest(options.body, env.PLN_SYNTHETIC_BRIDGE_KEY);
   if (opened.secret.password !== ${JSON.stringify(password)} || opened.envelope.context.companyCnpj !== '${cnpj}') throw new Error('Wrong synthetic context');

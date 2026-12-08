@@ -192,6 +192,17 @@ test("identical occurrences and repeated order/SKU lines are preserved while ord
   assert.equal(result.totals.soldValueCents, 62650);
   assert.equal(result.totals.orderCount, 2, "Equal order numbers in different companies remain distinct");
   assert.equal(result.totals.referenceCount, 1);
+  assert.equal(result.duplicateRowCount, 1, "Only the second identical occurrence is reported");
+  const repeat = result.issues.find(issue => /idêntica/.test(issue.message));
+  assert.equal(repeat?.severity, "warning");
+  assert.equal(repeat?.row, 3);
+  assert.match(repeat.message, /linha 2/);
+});
+
+test("a clean CSV reports no repeated lines", () => {
+  const result = csv.parsePortfolioCsv(source([row(), row({ PEDIDO: "000124" })]));
+  assert.equal(result.duplicateRowCount, 0);
+  assert.equal(result.warningCount, 0);
 });
 
 test("ERP reconciliation discrepancies warn and preserve supplied values instead of rewriting them", () => {

@@ -173,6 +173,7 @@
 .portfolio-import-section > p { color: var(--muted); font-size: 10px; margin-bottom: 10px; line-height: 1.7; }
 .portfolio-import-note { padding: 12px 14px; background: #faf7ef; border: 1px solid #e9dfc9; border-radius: 7px; color: var(--accent-ink); font-size: 10px; line-height: 1.7; display: flex; gap: 9px; align-items: flex-start; }
 .portfolio-import-note svg { margin-top: 1px; }
+.portfolio-import-note.attention { background: #fff8eb; border-color: #f0d6a8; color: #8a5a12; }
 .portfolio-import-issues { padding: 12px 15px; background: #fafbfc; border: 1px solid var(--line); border-radius: 7px; font-size: 10px; color: var(--muted); }
 .portfolio-import-issues summary { cursor: pointer; color: var(--ink); font-weight: 550; }
 .portfolio-import-issues ul { padding-left: 18px; margin: 10px 0 0; display: grid; gap: 6px; }

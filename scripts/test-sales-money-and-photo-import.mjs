@@ -44,7 +44,7 @@ test("missing colors block readiness even with a mathematically complete total",
   const t = money.calculateSalesTotals([line(3, 3590, " ")]);
   assert.equal(t.totalCents, 10770); assert.equal(t.missingColorCount, 1);
   assert.throws(() => money.assertSalesReady(t), /Informe a cor/);
-  assert.throws(() => money.assertSalesReady(money.calculateSalesTotals([])), /Adicione itens/);
+  assert.throws(() => money.assertSalesReady(money.calculateSalesTotals([])), /Adicione pelo menos uma referência/);
 });
 test("arithmetic rejects overflow, fractional quantity, negative money and excess discount", () => {
   const max = Number.MAX_SAFE_INTEGER;

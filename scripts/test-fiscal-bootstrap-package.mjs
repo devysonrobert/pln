@@ -11,6 +11,11 @@ import ts from "typescript";
 import { readPublicBootstrapFiles } from "../services/sefaz-bridge/scripts/package-bootstrap.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), requireNative = createRequire(import.meta.url);
+// The package is compared with the real bridge build, which is not committed (services/sefaz-bridge/lib is ignored).
+if (!fs.existsSync(path.join(root, "services/sefaz-bridge/lib/index.cjs"))) {
+  console.error("Build the fiscal bridge first: cd services/sefaz-bridge && npm ci && npm run build");
+  process.exit(1);
+}
 const pair = generateKeyPairSync("rsa", { modulusLength: 3072 });
 const publicPem = pair.publicKey.export({ type: "spki", format: "pem" });
 const fingerprint = createHash("sha256").update(pair.publicKey.export({ type: "spki", format: "der" })).digest("hex");
