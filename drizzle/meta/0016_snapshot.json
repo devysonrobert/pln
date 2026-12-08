@@ -1,0 +1,5274 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "8d87baab-1f70-4f38-a653-ccf9b0bdaa2c",
+  "prevId": "16687216-003d-4752-8cef-a86d2a205b9e",
+  "tables": {
+    "catalog_items": {
+      "name": "catalog_items",
+      "columns": {
+        "catalog_id": {
+          "name": "catalog_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "selected_photo_ids": {
+          "name": "selected_photo_ids",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "catalog_items_catalog_id_catalogs_id_fk": {
+          "name": "catalog_items_catalog_id_catalogs_id_fk",
+          "tableFrom": "catalog_items",
+          "tableTo": "catalogs",
+          "columnsFrom": [
+            "catalog_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "catalog_items_product_id_products_id_fk": {
+          "name": "catalog_items_product_id_products_id_fk",
+          "tableFrom": "catalog_items",
+          "tableTo": "products",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "catalog_items_catalog_id_product_id_pk": {
+          "columns": [
+            "catalog_id",
+            "product_id"
+          ],
+          "name": "catalog_items_catalog_id_product_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "catalog_save_chunks": {
+      "name": "catalog_save_chunks",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "operation_key": {
+          "name": "operation_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chunk_index": {
+          "name": "chunk_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "catalog_save_chunks_owner_id_operation_key_catalog_save_operations_owner_id_operation_key_fk": {
+          "name": "catalog_save_chunks_owner_id_operation_key_catalog_save_operations_owner_id_operation_key_fk",
+          "tableFrom": "catalog_save_chunks",
+          "tableTo": "catalog_save_operations",
+          "columnsFrom": [
+            "owner_id",
+            "operation_key"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "operation_key"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "catalog_save_chunks_owner_id_operation_key_chunk_index_pk": {
+          "columns": [
+            "owner_id",
+            "operation_key",
+            "chunk_index"
+          ],
+          "name": "catalog_save_chunks_owner_id_operation_key_chunk_index_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "catalog_save_operations": {
+      "name": "catalog_save_operations",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "operation_key": {
+          "name": "operation_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_hash": {
+          "name": "payload_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_chunks": {
+          "name": "total_chunks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_bytes": {
+          "name": "total_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'staging'"
+        },
+        "catalog_id": {
+          "name": "catalog_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "result_revision": {
+          "name": "result_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "commit_token": {
+          "name": "commit_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "catalog_operations_owner_updated": {
+          "name": "catalog_operations_owner_updated",
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "catalog_save_operations_owner_id_operation_key_pk": {
+          "columns": [
+            "owner_id",
+            "operation_key"
+          ],
+          "name": "catalog_save_operations_owner_id_operation_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "catalog_operation_status_valid": {
+          "name": "catalog_operation_status_valid",
+          "value": "\"catalog_save_operations\".\"status\" IN ('staging', 'committing', 'complete')"
+        }
+      }
+    },
+    "catalog_variations": {
+      "name": "catalog_variations",
+      "columns": {
+        "catalog_id": {
+          "name": "catalog_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color_key": {
+          "name": "color_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color_snapshot_json": {
+          "name": "color_snapshot_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "catalog_variations_catalog_id_product_id_catalog_items_catalog_id_product_id_fk": {
+          "name": "catalog_variations_catalog_id_product_id_catalog_items_catalog_id_product_id_fk",
+          "tableFrom": "catalog_variations",
+          "tableTo": "catalog_items",
+          "columnsFrom": [
+            "catalog_id",
+            "product_id"
+          ],
+          "columnsTo": [
+            "catalog_id",
+            "product_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "catalog_variations_catalog_id_product_id_color_key_pk": {
+          "columns": [
+            "catalog_id",
+            "product_id",
+            "color_key"
+          ],
+          "name": "catalog_variations_catalog_id_product_id_color_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "catalog_variations_quantity_valid": {
+          "name": "catalog_variations_quantity_valid",
+          "value": "\"catalog_variations\".\"quantity\" IS NULL OR (typeof(\"catalog_variations\".\"quantity\") = 'integer' AND \"catalog_variations\".\"quantity\" >= 1 AND \"catalog_variations\".\"quantity\" <= 9007199254740991)"
+        }
+      }
+    },
+    "catalogs": {
+      "name": "catalogs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client": {
+          "name": "client",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "presentation_json": {
+          "name": "presentation_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "catalogs_owner_updated": {
+          "name": "catalogs_owner_updated",
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "color_fabric_links": {
+      "name": "color_fabric_links",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fabric_key": {
+          "name": "fabric_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fabric": {
+          "name": "fabric",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color_id": {
+          "name": "color_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "color_fabric_links_owner_id_color_id_color_library_owner_id_id_fk": {
+          "name": "color_fabric_links_owner_id_color_id_color_library_owner_id_id_fk",
+          "tableFrom": "color_fabric_links",
+          "tableTo": "color_library",
+          "columnsFrom": [
+            "owner_id",
+            "color_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "color_fabric_links_owner_id_fabric_key_color_id_pk": {
+          "columns": [
+            "owner_id",
+            "fabric_key",
+            "color_id"
+          ],
+          "name": "color_fabric_links_owner_id_fabric_key_color_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "color_fabric_revisions": {
+      "name": "color_fabric_revisions",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fabric_key": {
+          "name": "fabric_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "color_fabric_revisions_owner_id_fabric_key_pk": {
+          "columns": [
+            "owner_id",
+            "fabric_key"
+          ],
+          "name": "color_fabric_revisions_owner_id_fabric_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "color_fabric_revisions_valid": {
+          "name": "color_fabric_revisions_valid",
+          "value": "\"color_fabric_revisions\".\"revision\" >= 1"
+        }
+      }
+    },
+    "color_import_batches": {
+      "name": "color_import_batches",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "batch_hash": {
+          "name": "batch_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result_json": {
+          "name": "result_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "color_import_batches_owner_id_batch_hash_pk": {
+          "columns": [
+            "owner_id",
+            "batch_hash"
+          ],
+          "name": "color_import_batches_owner_id_batch_hash_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "color_library": {
+      "name": "color_library",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "data_json": {
+          "name": "data_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived": {
+          "name": "archived",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "color_library_owner_id": {
+          "name": "color_library_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "color_library_owner_source": {
+          "name": "color_library_owner_source",
+          "columns": [
+            "owner_id",
+            "source_key"
+          ],
+          "isUnique": true
+        },
+        "color_library_owner_updated": {
+          "name": "color_library_owner_updated",
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "color_library_revision_valid": {
+          "name": "color_library_revision_valid",
+          "value": "\"color_library\".\"revision\" >= 1"
+        },
+        "color_library_data_valid": {
+          "name": "color_library_data_valid",
+          "value": "json_valid(\"color_library\".\"data_json\")"
+        }
+      }
+    },
+    "color_tables": {
+      "name": "color_tables",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client": {
+          "name": "client",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "items_json": {
+          "name": "items_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "archived": {
+          "name": "archived",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "color_tables_owner_updated": {
+          "name": "color_tables_owner_updated",
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "color_tables_revision_valid": {
+          "name": "color_tables_revision_valid",
+          "value": "\"color_tables\".\"revision\" >= 1"
+        },
+        "color_tables_items_valid": {
+          "name": "color_tables_items_valid",
+          "value": "json_valid(\"color_tables\".\"items_json\")"
+        }
+      }
+    },
+    "color_versions": {
+      "name": "color_versions",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color_id": {
+          "name": "color_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "data_json": {
+          "name": "data_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "color_versions_owner_id_color_id_color_library_owner_id_id_fk": {
+          "name": "color_versions_owner_id_color_id_color_library_owner_id_id_fk",
+          "tableFrom": "color_versions",
+          "tableTo": "color_library",
+          "columnsFrom": [
+            "owner_id",
+            "color_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "color_versions_owner_id_color_id_revision_pk": {
+          "columns": [
+            "owner_id",
+            "color_id",
+            "revision"
+          ],
+          "name": "color_versions_owner_id_color_id_revision_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "color_versions_data_valid": {
+          "name": "color_versions_data_valid",
+          "value": "json_valid(\"color_versions\".\"data_json\")"
+        }
+      }
+    },
+    "finance_documents": {
+      "name": "finance_documents",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nf_key": {
+          "name": "nf_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "series": {
+          "name": "series",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "direction": {
+          "name": "direction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_cnpj": {
+          "name": "company_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_name": {
+          "name": "company_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "counterparty_cnpj": {
+          "name": "counterparty_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "counterparty_name": {
+          "name": "counterparty_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "economic_group": {
+          "name": "economic_group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_on": {
+          "name": "issued_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_cents": {
+          "name": "total_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'imported_xml'"
+        },
+        "xml_sha256": {
+          "name": "xml_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "original_xml": {
+          "name": "original_xml",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "draft_json": {
+          "name": "draft_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "auto_created_titles": {
+          "name": "auto_created_titles",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "finance_documents_owner_id": {
+          "name": "finance_documents_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "finance_documents_owner_company_direction_nf": {
+          "name": "finance_documents_owner_company_direction_nf",
+          "columns": [
+            "owner_id",
+            "company_cnpj",
+            "direction",
+            "nf_key"
+          ],
+          "isUnique": true
+        },
+        "finance_documents_owner_company_date": {
+          "name": "finance_documents_owner_company_date",
+          "columns": [
+            "owner_id",
+            "company_cnpj",
+            "direction",
+            "issued_on"
+          ],
+          "isUnique": false
+        },
+        "finance_documents_owner_date": {
+          "name": "finance_documents_owner_date",
+          "columns": [
+            "owner_id",
+            "direction",
+            "issued_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "finance_document_direction_valid": {
+          "name": "finance_document_direction_valid",
+          "value": "\"finance_documents\".\"direction\" IN ('payable','receivable')"
+        },
+        "finance_document_status_valid": {
+          "name": "finance_document_status_valid",
+          "value": "\"finance_documents\".\"status\" IN ('draft','confirmed')"
+        },
+        "finance_document_revision_valid": {
+          "name": "finance_document_revision_valid",
+          "value": "typeof(\"finance_documents\".\"revision\")='integer' AND \"finance_documents\".\"revision\" BETWEEN 1 AND 9007199254740991"
+        },
+        "finance_document_amount_valid": {
+          "name": "finance_document_amount_valid",
+          "value": "typeof(\"finance_documents\".\"total_cents\")='integer' AND \"finance_documents\".\"total_cents\" BETWEEN 1 AND 9007199254740991"
+        },
+        "finance_document_source_valid": {
+          "name": "finance_document_source_valid",
+          "value": "\"finance_documents\".\"source\"='imported_xml' AND json_valid(\"finance_documents\".\"draft_json\")"
+        }
+      }
+    },
+    "finance_events": {
+      "name": "finance_events",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details_json": {
+          "name": "details_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "finance_events_entity_revision": {
+          "name": "finance_events_entity_revision",
+          "columns": [
+            "owner_id",
+            "entity_type",
+            "entity_id",
+            "revision"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "finance_event_type_valid": {
+          "name": "finance_event_type_valid",
+          "value": "\"finance_events\".\"entity_type\" IN ('title','document')"
+        },
+        "finance_event_details_valid": {
+          "name": "finance_event_details_valid",
+          "value": "json_valid(\"finance_events\".\"details_json\")"
+        },
+        "finance_event_money_valid": {
+          "name": "finance_event_money_valid",
+          "value": "typeof(\"finance_events\".\"amount_cents\")='integer' AND \"finance_events\".\"amount_cents\" BETWEEN 0 AND 9007199254740991"
+        }
+      }
+    },
+    "finance_requests": {
+      "name": "finance_requests",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_hash": {
+          "name": "payload_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid": {
+          "name": "valid",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "finance_requests_owner_id_request_id_pk": {
+          "columns": [
+            "owner_id",
+            "request_id"
+          ],
+          "name": "finance_requests_owner_id_request_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "finance_request_valid": {
+          "name": "finance_request_valid",
+          "value": "\"finance_requests\".\"valid\"=1"
+        }
+      }
+    },
+    "finance_titles": {
+      "name": "finance_titles",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "direction": {
+          "name": "direction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "counterparty_name": {
+          "name": "counterparty_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "counterparty_cnpj": {
+          "name": "counterparty_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "company_cnpj": {
+          "name": "company_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "economic_group": {
+          "name": "economic_group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "due_on": {
+          "name": "due_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "settled_cents": {
+          "name": "settled_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "balance_cents": {
+          "name": "balance_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'open'"
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "installment_number": {
+          "name": "installment_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "finance_titles_owner_id": {
+          "name": "finance_titles_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "finance_titles_document_installment": {
+          "name": "finance_titles_document_installment",
+          "columns": [
+            "owner_id",
+            "document_id",
+            "installment_number"
+          ],
+          "isUnique": true
+        },
+        "finance_titles_owner_due": {
+          "name": "finance_titles_owner_due",
+          "columns": [
+            "owner_id",
+            "direction",
+            "due_on",
+            "status"
+          ],
+          "isUnique": false
+        },
+        "finance_titles_owner_company_due": {
+          "name": "finance_titles_owner_company_due",
+          "columns": [
+            "owner_id",
+            "company_cnpj",
+            "direction",
+            "due_on",
+            "status"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "finance_titles_owner_id_document_id_finance_documents_owner_id_id_fk": {
+          "name": "finance_titles_owner_id_document_id_finance_documents_owner_id_id_fk",
+          "tableFrom": "finance_titles",
+          "tableTo": "finance_documents",
+          "columnsFrom": [
+            "owner_id",
+            "document_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "finance_title_direction_valid": {
+          "name": "finance_title_direction_valid",
+          "value": "\"finance_titles\".\"direction\" IN ('payable','receivable')"
+        },
+        "finance_title_source_valid": {
+          "name": "finance_title_source_valid",
+          "value": "\"finance_titles\".\"source\" IN ('manual','imported_xml')"
+        },
+        "finance_title_revision_valid": {
+          "name": "finance_title_revision_valid",
+          "value": "typeof(\"finance_titles\".\"revision\")='integer' AND \"finance_titles\".\"revision\" BETWEEN 1 AND 9007199254740991"
+        },
+        "finance_title_money_valid": {
+          "name": "finance_title_money_valid",
+          "value": "typeof(\"finance_titles\".\"amount_cents\")='integer' AND typeof(\"finance_titles\".\"settled_cents\")='integer' AND typeof(\"finance_titles\".\"balance_cents\")='integer' AND \"finance_titles\".\"amount_cents\" BETWEEN 1 AND 9007199254740991 AND \"finance_titles\".\"settled_cents\" BETWEEN 0 AND \"finance_titles\".\"amount_cents\" AND \"finance_titles\".\"balance_cents\"=\"finance_titles\".\"amount_cents\"-\"finance_titles\".\"settled_cents\""
+        },
+        "finance_title_status_valid": {
+          "name": "finance_title_status_valid",
+          "value": "(\"finance_titles\".\"status\"='open' AND \"finance_titles\".\"settled_cents\"=0) OR (\"finance_titles\".\"status\"='partial' AND \"finance_titles\".\"settled_cents\">0 AND \"finance_titles\".\"balance_cents\">0) OR (\"finance_titles\".\"status\"='settled' AND \"finance_titles\".\"balance_cents\"=0) OR \"finance_titles\".\"status\"='canceled'"
+        }
+      }
+    },
+    "fiscal_certificate_rate_limits": {
+      "name": "fiscal_certificate_rate_limits",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "window": {
+          "name": "window",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "fiscal_certificate_rate_limits_owner_id_company_id_pk": {
+          "columns": [
+            "owner_id",
+            "company_id"
+          ],
+          "name": "fiscal_certificate_rate_limits_owner_id_company_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_certificate_rate_valid": {
+          "name": "fiscal_certificate_rate_valid",
+          "value": "\"fiscal_certificate_rate_limits\".\"attempts\" BETWEEN 1 AND 5"
+        }
+      }
+    },
+    "fiscal_certificate_requests": {
+      "name": "fiscal_certificate_requests",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "certificate_id": {
+          "name": "certificate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_hash": {
+          "name": "payload_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'processing'"
+        },
+        "valid": {
+          "name": "valid",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "fiscal_certificate_requests_owner_id_request_id_pk": {
+          "columns": [
+            "owner_id",
+            "request_id"
+          ],
+          "name": "fiscal_certificate_requests_owner_id_request_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_certificate_request_state_valid": {
+          "name": "fiscal_certificate_request_state_valid",
+          "value": "\"fiscal_certificate_requests\".\"state\" IN ('processing','completed','failed')"
+        },
+        "fiscal_certificate_request_valid": {
+          "name": "fiscal_certificate_request_valid",
+          "value": "\"fiscal_certificate_requests\".\"valid\"=1"
+        }
+      }
+    },
+    "fiscal_certificates": {
+      "name": "fiscal_certificates",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_cnpj": {
+          "name": "company_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "metadata_json": {
+          "name": "metadata_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pfx_sha256": {
+          "name": "pfx_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cipher_sha256": {
+          "name": "cipher_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'v1'"
+        },
+        "expected_revision": {
+          "name": "expected_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "storage_status": {
+          "name": "storage_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "consent_version": {
+          "name": "consent_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consent_at": {
+          "name": "consent_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unlinked_at": {
+          "name": "unlinked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "fiscal_certificates_owner_id": {
+          "name": "fiscal_certificates_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "fiscal_certificates_object_key": {
+          "name": "fiscal_certificates_object_key",
+          "columns": [
+            "object_key"
+          ],
+          "isUnique": true
+        },
+        "fiscal_certificates_one_active": {
+          "name": "fiscal_certificates_one_active",
+          "columns": [
+            "owner_id",
+            "company_id"
+          ],
+          "isUnique": true,
+          "where": "\"fiscal_certificates\".\"status\"='active'"
+        },
+        "fiscal_certificates_owner_company": {
+          "name": "fiscal_certificates_owner_company",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "status",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "fiscal_certificates_owner_id_company_id_fiscal_companies_owner_id_id_fk": {
+          "name": "fiscal_certificates_owner_id_company_id_fiscal_companies_owner_id_id_fk",
+          "tableFrom": "fiscal_certificates",
+          "tableTo": "fiscal_companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_certificate_status_valid": {
+          "name": "fiscal_certificate_status_valid",
+          "value": "\"fiscal_certificates\".\"status\" IN ('pending','active','replaced','unlinked','failed')"
+        },
+        "fiscal_certificate_storage_valid": {
+          "name": "fiscal_certificate_storage_valid",
+          "value": "\"fiscal_certificates\".\"storage_status\" IN ('pending','stored','delete_pending','deleted')"
+        },
+        "fiscal_certificate_metadata_valid": {
+          "name": "fiscal_certificate_metadata_valid",
+          "value": "json_valid(\"fiscal_certificates\".\"metadata_json\")"
+        }
+      }
+    },
+    "fiscal_companies": {
+      "name": "fiscal_companies",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cnpj": {
+          "name": "cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "legal_name": {
+          "name": "legal_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "trade_name": {
+          "name": "trade_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "active": {
+          "name": "active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "fiscal_companies_owner_id": {
+          "name": "fiscal_companies_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "fiscal_companies_owner_cnpj": {
+          "name": "fiscal_companies_owner_cnpj",
+          "columns": [
+            "owner_id",
+            "cnpj"
+          ],
+          "isUnique": true
+        },
+        "fiscal_companies_owner_active": {
+          "name": "fiscal_companies_owner_active",
+          "columns": [
+            "owner_id",
+            "active",
+            "legal_name"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_company_active_valid": {
+          "name": "fiscal_company_active_valid",
+          "value": "\"fiscal_companies\".\"active\" IN (0,1)"
+        },
+        "fiscal_company_revision_valid": {
+          "name": "fiscal_company_revision_valid",
+          "value": "typeof(\"fiscal_companies\".\"revision\")='integer' AND \"fiscal_companies\".\"revision\" BETWEEN 1 AND 9007199254740991"
+        },
+        "fiscal_company_cnpj_length_valid": {
+          "name": "fiscal_company_cnpj_length_valid",
+          "value": "length(\"fiscal_companies\".\"cnpj\")=14"
+        },
+        "fiscal_company_state_valid": {
+          "name": "fiscal_company_state_valid",
+          "value": "\"fiscal_companies\".\"state\" IN ('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO')"
+        }
+      }
+    },
+    "fiscal_company_events": {
+      "name": "fiscal_company_events",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "details_json": {
+          "name": "details_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "fiscal_company_events_revision": {
+          "name": "fiscal_company_events_revision",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "revision"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "fiscal_company_events_owner_id_company_id_fiscal_companies_owner_id_id_fk": {
+          "name": "fiscal_company_events_owner_id_company_id_fiscal_companies_owner_id_id_fk",
+          "tableFrom": "fiscal_company_events",
+          "tableTo": "fiscal_companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_company_event_details_valid": {
+          "name": "fiscal_company_event_details_valid",
+          "value": "json_valid(\"fiscal_company_events\".\"details_json\")"
+        }
+      }
+    },
+    "fiscal_connector_activations": {
+      "name": "fiscal_connector_activations",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "envelope_json": {
+          "name": "envelope_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "envelope_sha256": {
+          "name": "envelope_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "public_key_fingerprint_sha256": {
+          "name": "public_key_fingerprint_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "secret_version": {
+          "name": "secret_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "envelope_created_at": {
+          "name": "envelope_created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fiscal_connector_activations_owner_id_company_id_fiscal_companies_owner_id_id_fk": {
+          "name": "fiscal_connector_activations_owner_id_company_id_fiscal_companies_owner_id_id_fk",
+          "tableFrom": "fiscal_connector_activations",
+          "tableTo": "fiscal_companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_connector_activation_revision_valid": {
+          "name": "fiscal_connector_activation_revision_valid",
+          "value": "typeof(\"fiscal_connector_activations\".\"revision\")='integer' AND \"fiscal_connector_activations\".\"revision\" BETWEEN 1 AND 9007199254740991"
+        },
+        "fiscal_connector_activation_envelope_valid": {
+          "name": "fiscal_connector_activation_envelope_valid",
+          "value": "json_valid(\"fiscal_connector_activations\".\"envelope_json\") AND length(CAST(\"fiscal_connector_activations\".\"envelope_json\" AS BLOB))<=8192"
+        },
+        "fiscal_connector_activation_hashes_valid": {
+          "name": "fiscal_connector_activation_hashes_valid",
+          "value": "length(\"fiscal_connector_activations\".\"envelope_sha256\")=64 AND length(\"fiscal_connector_activations\".\"public_key_fingerprint_sha256\")=64"
+        }
+      }
+    },
+    "fiscal_requests": {
+      "name": "fiscal_requests",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_hash": {
+          "name": "payload_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid": {
+          "name": "valid",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "fiscal_requests_owner_id_request_id_pk": {
+          "columns": [
+            "owner_id",
+            "request_id"
+          ],
+          "name": "fiscal_requests_owner_id_request_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_request_valid": {
+          "name": "fiscal_request_valid",
+          "value": "\"fiscal_requests\".\"valid\"=1"
+        }
+      }
+    },
+    "fiscal_sefaz_checks": {
+      "name": "fiscal_sefaz_checks",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_id": {
+          "name": "company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_revision": {
+          "name": "company_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "certificate_id": {
+          "name": "certificate_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "certificate_fingerprint": {
+          "name": "certificate_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "connector_fingerprint": {
+          "name": "connector_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "configuration_version": {
+          "name": "configuration_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_hash": {
+          "name": "payload_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'processing'"
+        },
+        "result_json": {
+          "name": "result_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "consent_version": {
+          "name": "consent_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deadline_at": {
+          "name": "deadline_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "next_check_at": {
+          "name": "next_check_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "fiscal_sefaz_checks_owner_request": {
+          "name": "fiscal_sefaz_checks_owner_request",
+          "columns": [
+            "owner_id",
+            "request_id"
+          ],
+          "isUnique": true
+        },
+        "fiscal_sefaz_checks_owner_company_date": {
+          "name": "fiscal_sefaz_checks_owner_company_date",
+          "columns": [
+            "owner_id",
+            "company_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "fiscal_sefaz_checks_owner_id_company_id_fiscal_companies_owner_id_id_fk": {
+          "name": "fiscal_sefaz_checks_owner_id_company_id_fiscal_companies_owner_id_id_fk",
+          "tableFrom": "fiscal_sefaz_checks",
+          "tableTo": "fiscal_companies",
+          "columnsFrom": [
+            "owner_id",
+            "company_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fiscal_sefaz_checks_owner_id_certificate_id_fiscal_certificates_owner_id_id_fk": {
+          "name": "fiscal_sefaz_checks_owner_id_certificate_id_fiscal_certificates_owner_id_id_fk",
+          "tableFrom": "fiscal_sefaz_checks",
+          "tableTo": "fiscal_certificates",
+          "columnsFrom": [
+            "owner_id",
+            "certificate_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_sefaz_check_state_valid": {
+          "name": "fiscal_sefaz_check_state_valid",
+          "value": "\"fiscal_sefaz_checks\".\"state\" IN ('processing','completed')"
+        },
+        "fiscal_sefaz_check_result_valid": {
+          "name": "fiscal_sefaz_check_result_valid",
+          "value": "(\"fiscal_sefaz_checks\".\"state\"='processing' AND \"fiscal_sefaz_checks\".\"result_json\" IS NULL AND \"fiscal_sefaz_checks\".\"completed_at\" IS NULL) OR (\"fiscal_sefaz_checks\".\"state\"='completed' AND \"fiscal_sefaz_checks\".\"result_json\" IS NOT NULL AND json_valid(\"fiscal_sefaz_checks\".\"result_json\") AND \"fiscal_sefaz_checks\".\"completed_at\" IS NOT NULL)"
+        },
+        "fiscal_sefaz_check_revision_valid": {
+          "name": "fiscal_sefaz_check_revision_valid",
+          "value": "typeof(\"fiscal_sefaz_checks\".\"company_revision\")='integer' AND \"fiscal_sefaz_checks\".\"company_revision\">=1"
+        }
+      }
+    },
+    "fiscal_tax_credit_rules": {
+      "name": "fiscal_tax_credit_rules",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_cnpj": {
+          "name": "company_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "fiscal_tax_credit_rules_owner_id_company_cnpj_kind_value_pk": {
+          "columns": [
+            "owner_id",
+            "company_cnpj",
+            "kind",
+            "value"
+          ],
+          "name": "fiscal_tax_credit_rules_owner_id_company_cnpj_kind_value_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_tax_credit_rule_kind_valid": {
+          "name": "fiscal_tax_credit_rule_kind_valid",
+          "value": "\"fiscal_tax_credit_rules\".\"kind\" IN ('supplier','cfop','ncm')"
+        },
+        "fiscal_tax_credit_rule_category_valid": {
+          "name": "fiscal_tax_credit_rule_category_valid",
+          "value": "\"fiscal_tax_credit_rules\".\"category\" IN ('tecido','aviamento','faccao','nao_insumo')"
+        },
+        "fiscal_tax_credit_rule_value_valid": {
+          "name": "fiscal_tax_credit_rule_value_valid",
+          "value": "length(\"fiscal_tax_credit_rules\".\"value\") BETWEEN 2 AND 14"
+        }
+      }
+    },
+    "fiscal_tax_documents": {
+      "name": "fiscal_tax_documents",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_cnpj": {
+          "name": "company_cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "xml_sha256": {
+          "name": "xml_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "extractor_version": {
+          "name": "extractor_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_on": {
+          "name": "issued_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "error_code": {
+          "name": "error_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "flow": {
+          "name": "flow",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "products_cents": {
+          "name": "products_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "invoice_cents": {
+          "name": "invoice_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "icms_base_cents": {
+          "name": "icms_base_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "icms_cents": {
+          "name": "icms_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "icms_st_cents": {
+          "name": "icms_st_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "fcp_cents": {
+          "name": "fcp_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "fcp_st_cents": {
+          "name": "fcp_st_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "ipi_cents": {
+          "name": "ipi_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "ipi_devol_cents": {
+          "name": "ipi_devol_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "pis_cents": {
+          "name": "pis_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "cofins_cents": {
+          "name": "cofins_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "detail_json": {
+          "name": "detail_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "extracted_at": {
+          "name": "extracted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "fiscal_tax_documents_owner_company_date": {
+          "name": "fiscal_tax_documents_owner_company_date",
+          "columns": [
+            "owner_id",
+            "company_cnpj",
+            "issued_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "fiscal_tax_documents_owner_id_document_id_pk": {
+          "columns": [
+            "owner_id",
+            "document_id"
+          ],
+          "name": "fiscal_tax_documents_owner_id_document_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "fiscal_tax_document_status_valid": {
+          "name": "fiscal_tax_document_status_valid",
+          "value": "(\"fiscal_tax_documents\".\"status\"='ok' AND \"fiscal_tax_documents\".\"error_code\" IS NULL AND \"fiscal_tax_documents\".\"flow\" IN ('saida','entrada') AND \"fiscal_tax_documents\".\"purpose\" IN ('1','2','3','4')) OR (\"fiscal_tax_documents\".\"status\"='error' AND \"fiscal_tax_documents\".\"error_code\" IS NOT NULL)"
+        },
+        "fiscal_tax_document_money_valid": {
+          "name": "fiscal_tax_document_money_valid",
+          "value": "typeof(\"fiscal_tax_documents\".\"icms_cents\")='integer' AND typeof(\"fiscal_tax_documents\".\"icms_st_cents\")='integer' AND typeof(\"fiscal_tax_documents\".\"ipi_cents\")='integer' AND typeof(\"fiscal_tax_documents\".\"pis_cents\")='integer' AND typeof(\"fiscal_tax_documents\".\"cofins_cents\")='integer' AND \"fiscal_tax_documents\".\"icms_cents\">=0 AND \"fiscal_tax_documents\".\"icms_st_cents\">=0 AND \"fiscal_tax_documents\".\"ipi_cents\">=0 AND \"fiscal_tax_documents\".\"pis_cents\">=0 AND \"fiscal_tax_documents\".\"cofins_cents\">=0"
+        },
+        "fiscal_tax_document_detail_valid": {
+          "name": "fiscal_tax_document_detail_valid",
+          "value": "json_valid(\"fiscal_tax_documents\".\"detail_json\")"
+        }
+      }
+    },
+    "photos": {
+      "name": "photos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "view": {
+          "name": "view",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'outro'"
+        },
+        "mime": {
+          "name": "mime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "photos_owner_product_hash": {
+          "name": "photos_owner_product_hash",
+          "columns": [
+            "owner_id",
+            "product_id",
+            "sha256"
+          ],
+          "isUnique": true
+        },
+        "photos_product_view": {
+          "name": "photos_product_view",
+          "columns": [
+            "product_id",
+            "view"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "photos_product_id_products_id_fk": {
+          "name": "photos_product_id_products_id_fk",
+          "tableFrom": "photos",
+          "tableTo": "products",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "portfolio_chunks": {
+      "name": "portfolio_chunks",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chunk_index": {
+          "name": "chunk_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "row_count": {
+          "name": "row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "byte_count": {
+          "name": "byte_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "portfolio_chunks_owner_id_snapshot_id_portfolio_snapshots_owner_id_id_fk": {
+          "name": "portfolio_chunks_owner_id_snapshot_id_portfolio_snapshots_owner_id_id_fk",
+          "tableFrom": "portfolio_chunks",
+          "tableTo": "portfolio_snapshots",
+          "columnsFrom": [
+            "owner_id",
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "portfolio_chunks_owner_id_snapshot_id_chunk_index_pk": {
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "chunk_index"
+          ],
+          "name": "portfolio_chunks_owner_id_snapshot_id_chunk_index_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "portfolio_chunk_rows_valid": {
+          "name": "portfolio_chunk_rows_valid",
+          "value": "typeof(\"portfolio_chunks\".\"row_count\") = 'integer' AND \"portfolio_chunks\".\"row_count\" BETWEEN 1 AND 250"
+        },
+        "portfolio_chunk_index_valid": {
+          "name": "portfolio_chunk_index_valid",
+          "value": "typeof(\"portfolio_chunks\".\"chunk_index\") = 'integer' AND \"portfolio_chunks\".\"chunk_index\" BETWEEN 0 AND 1999"
+        }
+      }
+    },
+    "portfolio_rows": {
+      "name": "portfolio_rows",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_row": {
+          "name": "source_row",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chunk_index": {
+          "name": "chunk_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_code": {
+          "name": "company_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_name": {
+          "name": "company_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "order_code": {
+          "name": "order_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "economic_group": {
+          "name": "economic_group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "economic_group_key": {
+          "name": "economic_group_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "article_code": {
+          "name": "article_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "article": {
+          "name": "article",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color_code": {
+          "name": "color_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "collection": {
+          "name": "collection",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "is_saldos": {
+          "name": "is_saldos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_date": {
+          "name": "delivery_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_year": {
+          "name": "delivery_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_month": {
+          "name": "delivery_month",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sold_quantity": {
+          "name": "sold_quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "invoiced_quantity": {
+          "name": "invoiced_quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "balance_quantity": {
+          "name": "balance_quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "canceled_quantity": {
+          "name": "canceled_quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reserved_quantity": {
+          "name": "reserved_quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sold_value_cents": {
+          "name": "sold_value_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "invoiced_value_cents": {
+          "name": "invoiced_value_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "balance_value_cents": {
+          "name": "balance_value_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "canceled_value_cents": {
+          "name": "canceled_value_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "row_json": {
+          "name": "row_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "portfolio_rows_owner_period": {
+          "name": "portfolio_rows_owner_period",
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "delivery_year",
+            "is_saldos",
+            "delivery_month"
+          ],
+          "isUnique": false
+        },
+        "portfolio_rows_owner_reference": {
+          "name": "portfolio_rows_owner_reference",
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "reference"
+          ],
+          "isUnique": false
+        },
+        "portfolio_rows_page_order": {
+          "name": "portfolio_rows_page_order",
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "delivery_year",
+            "is_saldos",
+            "\"delivery_date\" DESC",
+            "company_code",
+            "order_code",
+            "source_row"
+          ],
+          "isUnique": false
+        },
+        "portfolio_rows_analytics_cover": {
+          "name": "portfolio_rows_analytics_cover",
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "delivery_year",
+            "is_saldos",
+            "delivery_month",
+            "company_code",
+            "order_code",
+            "reference",
+            "sold_quantity",
+            "invoiced_quantity",
+            "balance_quantity",
+            "canceled_quantity",
+            "reserved_quantity",
+            "sold_value_cents",
+            "invoiced_value_cents",
+            "balance_value_cents",
+            "canceled_value_cents"
+          ],
+          "isUnique": false
+        },
+        "portfolio_rows_facets_cover": {
+          "name": "portfolio_rows_facets_cover",
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "delivery_year",
+            "is_saldos",
+            "company_code",
+            "company_name",
+            "economic_group_key",
+            "economic_group",
+            "article_code",
+            "article",
+            "color_code",
+            "color",
+            "reference"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "portfolio_rows_owner_id_snapshot_id_chunk_index_portfolio_chunks_owner_id_snapshot_id_chunk_index_fk": {
+          "name": "portfolio_rows_owner_id_snapshot_id_chunk_index_portfolio_chunks_owner_id_snapshot_id_chunk_index_fk",
+          "tableFrom": "portfolio_rows",
+          "tableTo": "portfolio_chunks",
+          "columnsFrom": [
+            "owner_id",
+            "snapshot_id",
+            "chunk_index"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "snapshot_id",
+            "chunk_index"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "portfolio_rows_owner_id_snapshot_id_source_row_pk": {
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "source_row"
+          ],
+          "name": "portfolio_rows_owner_id_snapshot_id_source_row_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "portfolio_row_saldos_valid": {
+          "name": "portfolio_row_saldos_valid",
+          "value": "\"portfolio_rows\".\"is_saldos\" IN (0, 1)"
+        },
+        "portfolio_row_month_valid": {
+          "name": "portfolio_row_month_valid",
+          "value": "\"portfolio_rows\".\"delivery_month\" BETWEEN 1 AND 12"
+        },
+        "portfolio_row_json_valid": {
+          "name": "portfolio_row_json_valid",
+          "value": "json_valid(\"portfolio_rows\".\"row_json\")"
+        }
+      }
+    },
+    "portfolio_snapshots": {
+      "name": "portfolio_snapshots",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_hash": {
+          "name": "file_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "as_of_date": {
+          "name": "as_of_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "encoding": {
+          "name": "encoding",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "headers_json": {
+          "name": "headers_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_rows": {
+          "name": "total_rows",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chunk_count": {
+          "name": "chunk_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'staging'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "committed_at": {
+          "name": "committed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "portfolio_snapshots_owner_id": {
+          "name": "portfolio_snapshots_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "portfolio_snapshots_owner_hash": {
+          "name": "portfolio_snapshots_owner_hash",
+          "columns": [
+            "owner_id",
+            "file_hash"
+          ],
+          "isUnique": true
+        },
+        "portfolio_snapshots_owner_position": {
+          "name": "portfolio_snapshots_owner_position",
+          "columns": [
+            "owner_id",
+            "status",
+            "as_of_date",
+            "committed_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "portfolio_snapshot_status_valid": {
+          "name": "portfolio_snapshot_status_valid",
+          "value": "\"portfolio_snapshots\".\"status\" IN ('staging', 'complete')"
+        },
+        "portfolio_snapshot_rows_valid": {
+          "name": "portfolio_snapshot_rows_valid",
+          "value": "typeof(\"portfolio_snapshots\".\"total_rows\") = 'integer' AND \"portfolio_snapshots\".\"total_rows\" BETWEEN 1 AND 100000"
+        },
+        "portfolio_snapshot_chunks_valid": {
+          "name": "portfolio_snapshot_chunks_valid",
+          "value": "typeof(\"portfolio_snapshots\".\"chunk_count\") = 'integer' AND \"portfolio_snapshots\".\"chunk_count\" BETWEEN 1 AND 2000"
+        },
+        "portfolio_snapshot_headers_valid": {
+          "name": "portfolio_snapshot_headers_valid",
+          "value": "json_valid(\"portfolio_snapshots\".\"headers_json\")"
+        }
+      }
+    },
+    "products": {
+      "name": "products",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "fabric": {
+          "name": "fabric",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "colors": {
+          "name": "colors",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "sizes": {
+          "name": "sizes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "collection": {
+          "name": "collection",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "products_owner_reference": {
+          "name": "products_owner_reference",
+          "columns": [
+            "owner_id",
+            "reference"
+          ],
+          "isUnique": true
+        },
+        "products_owner_updated": {
+          "name": "products_owner_updated",
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "receivables_chunks": {
+      "name": "receivables_chunks",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "snapshot_id": {
+          "name": "snapshot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chunk_index": {
+          "name": "chunk_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "row_count": {
+          "name": "row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "receivables_chunks_owner_id_snapshot_id_receivables_snapshots_owner_id_id_fk": {
+          "name": "receivables_chunks_owner_id_snapshot_id_receivables_snapshots_owner_id_id_fk",
+          "tableFrom": "receivables_chunks",
+          "tableTo": "receivables_snapshots",
+          "columnsFrom": [
+            "owner_id",
+            "snapshot_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "receivables_chunks_owner_id_snapshot_id_chunk_index_pk": {
+          "columns": [
+            "owner_id",
+            "snapshot_id",
+            "chunk_index"
+          ],
+          "name": "receivables_chunks_owner_id_snapshot_id_chunk_index_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "receivables_companies": {
+      "name": "receivables_companies",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "base_id": {
+          "name": "base_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_code": {
+          "name": "company_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_alias_key": {
+          "name": "company_alias_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_alias": {
+          "name": "company_alias",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_name": {
+          "name": "company_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "receivables_company_alias": {
+          "name": "receivables_company_alias",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "company_alias_key",
+            "company_code"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "receivables_companies_owner_id_base_id_receivables_snapshots_owner_id_id_fk": {
+          "name": "receivables_companies_owner_id_base_id_receivables_snapshots_owner_id_id_fk",
+          "tableFrom": "receivables_companies",
+          "tableTo": "receivables_snapshots",
+          "columnsFrom": [
+            "owner_id",
+            "base_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "receivables_companies_owner_id_base_id_company_code_company_alias_key_pk": {
+          "columns": [
+            "owner_id",
+            "base_id",
+            "company_code",
+            "company_alias_key"
+          ],
+          "name": "receivables_companies_owner_id_base_id_company_code_company_alias_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "receivables_selection_items": {
+      "name": "receivables_selection_items",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "selection_id": {
+          "name": "selection_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entry_key": {
+          "name": "entry_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_row": {
+          "name": "source_row",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "input_row": {
+          "name": "input_row",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "company_code": {
+          "name": "company_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "company_alias": {
+          "name": "company_alias",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_alias_key": {
+          "name": "company_alias_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note_key": {
+          "name": "note_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duplicata": {
+          "name": "duplicata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duplicata_key": {
+          "name": "duplicata_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_type_key": {
+          "name": "title_type_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'include'"
+        }
+      },
+      "indexes": {
+        "receivables_selection_note": {
+          "name": "receivables_selection_note",
+          "columns": [
+            "owner_id",
+            "selection_id",
+            "note_key"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "receivables_selection_items_owner_id_selection_id_receivables_snapshots_owner_id_id_fk": {
+          "name": "receivables_selection_items_owner_id_selection_id_receivables_snapshots_owner_id_id_fk",
+          "tableFrom": "receivables_selection_items",
+          "tableTo": "receivables_snapshots",
+          "columnsFrom": [
+            "owner_id",
+            "selection_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "receivables_selection_items_owner_id_selection_id_entry_key_pk": {
+          "columns": [
+            "owner_id",
+            "selection_id",
+            "entry_key"
+          ],
+          "name": "receivables_selection_items_owner_id_selection_id_entry_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receivables_selection_action": {
+          "name": "receivables_selection_action",
+          "value": "\"receivables_selection_items\".\"action\" IN ('include','exclude')"
+        }
+      }
+    },
+    "receivables_snapshots": {
+      "name": "receivables_snapshots",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "file_hash": {
+          "name": "file_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "as_of_date": {
+          "name": "as_of_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "encoding": {
+          "name": "encoding",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "headers_json": {
+          "name": "headers_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'replace'"
+        },
+        "company_mappings_json": {
+          "name": "company_mappings_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'staging'"
+        },
+        "total_rows": {
+          "name": "total_rows",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "chunk_count": {
+          "name": "chunk_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "row_count": {
+          "name": "row_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "balance_cents": {
+          "name": "balance_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "committed_at": {
+          "name": "committed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "commit_token": {
+          "name": "commit_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "receivables_snapshot_owner_hash": {
+          "name": "receivables_snapshot_owner_hash",
+          "columns": [
+            "owner_id",
+            "kind",
+            "file_hash",
+            "company_mappings_json"
+          ],
+          "isUnique": true
+        },
+        "receivables_snapshot_owner_id": {
+          "name": "receivables_snapshot_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "receivables_snapshot_history": {
+          "name": "receivables_snapshot_history",
+          "columns": [
+            "owner_id",
+            "status",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receivables_snapshot_kind": {
+          "name": "receivables_snapshot_kind",
+          "value": "\"receivables_snapshots\".\"kind\" IN ('base','selection')"
+        },
+        "receivables_snapshot_status": {
+          "name": "receivables_snapshot_status",
+          "value": "\"receivables_snapshots\".\"status\" IN ('staging','complete')"
+        }
+      }
+    },
+    "receivables_state": {
+      "name": "receivables_state",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "base_id": {
+          "name": "base_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "selection_id": {
+          "name": "selection_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "receivables_titles": {
+      "name": "receivables_titles",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "base_id": {
+          "name": "base_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_row": {
+          "name": "source_row",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_key": {
+          "name": "title_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_code": {
+          "name": "company_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_name": {
+          "name": "company_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_alias": {
+          "name": "company_alias",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "company_alias_key": {
+          "name": "company_alias_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note_key": {
+          "name": "note_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duplicata": {
+          "name": "duplicata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "duplicata_key": {
+          "name": "duplicata_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_type": {
+          "name": "title_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title_type_key": {
+          "name": "title_type_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client_document": {
+          "name": "client_document",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client_name": {
+          "name": "client_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "economic_group_code": {
+          "name": "economic_group_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "economic_group": {
+          "name": "economic_group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "economic_group_key": {
+          "name": "economic_group_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "group_is_client": {
+          "name": "group_is_client",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "representative": {
+          "name": "representative",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "order_code": {
+          "name": "order_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_order": {
+          "name": "customer_order",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "carrier": {
+          "name": "carrier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issued_on": {
+          "name": "issued_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "due_on": {
+          "name": "due_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "extended_due_on": {
+          "name": "extended_due_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "effective_due_on": {
+          "name": "effective_due_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "original_cents": {
+          "name": "original_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "balance_cents": {
+          "name": "balance_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cancellation_code": {
+          "name": "cancellation_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cancellation_reason": {
+          "name": "cancellation_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "canceled": {
+          "name": "canceled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "receivables_title_identity": {
+          "name": "receivables_title_identity",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "title_key"
+          ],
+          "isUnique": true
+        },
+        "receivables_title_due": {
+          "name": "receivables_title_due",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "effective_due_on"
+          ],
+          "isUnique": false
+        },
+        "receivables_title_company_note": {
+          "name": "receivables_title_company_note",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "company_code",
+            "note_key"
+          ],
+          "isUnique": false
+        },
+        "receivables_title_note_match": {
+          "name": "receivables_title_note_match",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "note_key",
+            "duplicata_key"
+          ],
+          "isUnique": false
+        },
+        "receivables_title_group_due": {
+          "name": "receivables_title_group_due",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "economic_group_key",
+            "effective_due_on"
+          ],
+          "isUnique": false
+        },
+        "receivables_title_alias_note": {
+          "name": "receivables_title_alias_note",
+          "columns": [
+            "owner_id",
+            "base_id",
+            "company_alias_key",
+            "note_key",
+            "duplicata_key"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "receivables_titles_owner_id_base_id_receivables_snapshots_owner_id_id_fk": {
+          "name": "receivables_titles_owner_id_base_id_receivables_snapshots_owner_id_id_fk",
+          "tableFrom": "receivables_titles",
+          "tableTo": "receivables_snapshots",
+          "columnsFrom": [
+            "owner_id",
+            "base_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "receivables_titles_owner_id_base_id_source_row_pk": {
+          "columns": [
+            "owner_id",
+            "base_id",
+            "source_row"
+          ],
+          "name": "receivables_titles_owner_id_base_id_source_row_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "receivables_title_money": {
+          "name": "receivables_title_money",
+          "value": "\"receivables_titles\".\"original_cents\" >= 0 AND \"receivables_titles\".\"balance_cents\" >= 0"
+        }
+      }
+    },
+    "sales_customers": {
+      "name": "sales_customers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document": {
+          "name": "document",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "contact_name": {
+          "name": "contact_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "payment_terms": {
+          "name": "payment_terms",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "archived": {
+          "name": "archived",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sales_customers_owner_id": {
+          "name": "sales_customers_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "sales_customers_owner_updated": {
+          "name": "sales_customers_owner_updated",
+          "columns": [
+            "owner_id",
+            "archived",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "sales_customer_revision_valid": {
+          "name": "sales_customer_revision_valid",
+          "value": "typeof(\"sales_customers\".\"revision\") = 'integer' AND \"sales_customers\".\"revision\" >= 1 AND \"sales_customers\".\"revision\" <= 9007199254740991"
+        },
+        "sales_customer_archive_valid": {
+          "name": "sales_customer_archive_valid",
+          "value": "\"sales_customers\".\"archived\" IN (0, 1)"
+        }
+      }
+    },
+    "sales_documents": {
+      "name": "sales_documents",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_name": {
+          "name": "customer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_snapshot": {
+          "name": "customer_snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_catalog_id": {
+          "name": "source_catalog_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_catalog_name": {
+          "name": "source_catalog_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "source_catalog_revision": {
+          "name": "source_catalog_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "source_proposal_id": {
+          "name": "source_proposal_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "converted_order_id": {
+          "name": "converted_order_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "valid_until": {
+          "name": "valid_until",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "follow_up_on": {
+          "name": "follow_up_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "delivery_on": {
+          "name": "delivery_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "payment_terms": {
+          "name": "payment_terms",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "discount_bps": {
+          "name": "discount_bps",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "shipping_cents": {
+          "name": "shipping_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "totals_json": {
+          "name": "totals_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "write_token": {
+          "name": "write_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sales_documents_owner_id": {
+          "name": "sales_documents_owner_id",
+          "columns": [
+            "owner_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "sales_documents_owner_source_proposal": {
+          "name": "sales_documents_owner_source_proposal",
+          "columns": [
+            "owner_id",
+            "source_proposal_id"
+          ],
+          "isUnique": true
+        },
+        "sales_documents_owner_code": {
+          "name": "sales_documents_owner_code",
+          "columns": [
+            "owner_id",
+            "code"
+          ],
+          "isUnique": true
+        },
+        "sales_documents_owner_kind_updated": {
+          "name": "sales_documents_owner_kind_updated",
+          "columns": [
+            "owner_id",
+            "kind",
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "sales_documents_owner_follow_up": {
+          "name": "sales_documents_owner_follow_up",
+          "columns": [
+            "owner_id",
+            "follow_up_on"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "sales_document_revision_valid": {
+          "name": "sales_document_revision_valid",
+          "value": "typeof(\"sales_documents\".\"revision\") = 'integer' AND \"sales_documents\".\"revision\" >= 1 AND \"sales_documents\".\"revision\" <= 9007199254740991"
+        },
+        "sales_document_status_valid": {
+          "name": "sales_document_status_valid",
+          "value": "(\"sales_documents\".\"kind\" = 'proposal' AND \"sales_documents\".\"status\" IN ('draft', 'negotiating', 'approved', 'declined', 'canceled')) OR (\"sales_documents\".\"kind\" = 'order' AND \"sales_documents\".\"status\" IN ('confirmed', 'in_production', 'ready', 'delivered', 'canceled'))"
+        },
+        "sales_document_discount_valid": {
+          "name": "sales_document_discount_valid",
+          "value": "typeof(\"sales_documents\".\"discount_bps\") = 'integer' AND \"sales_documents\".\"discount_bps\" BETWEEN 0 AND 10000"
+        },
+        "sales_document_shipping_valid": {
+          "name": "sales_document_shipping_valid",
+          "value": "typeof(\"sales_documents\".\"shipping_cents\") = 'integer' AND \"sales_documents\".\"shipping_cents\" BETWEEN 0 AND 9007199254740991"
+        },
+        "sales_document_json_valid": {
+          "name": "sales_document_json_valid",
+          "value": "json_valid(\"sales_documents\".\"customer_snapshot\") AND json_valid(\"sales_documents\".\"totals_json\")"
+        }
+      }
+    },
+    "sales_events": {
+      "name": "sales_events",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "to_status": {
+          "name": "to_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sales_events_document_revision": {
+          "name": "sales_events_document_revision",
+          "columns": [
+            "owner_id",
+            "document_id",
+            "revision"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "sales_events_owner_id_document_id_sales_documents_owner_id_id_fk": {
+          "name": "sales_events_owner_id_document_id_sales_documents_owner_id_id_fk",
+          "tableFrom": "sales_events",
+          "tableTo": "sales_documents",
+          "columnsFrom": [
+            "owner_id",
+            "document_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "sales_lines": {
+      "name": "sales_lines",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "fabric": {
+          "name": "fabric",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "sizes": {
+          "name": "sizes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "unit_price_cents": {
+          "name": "unit_price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "sales_lines_document_position": {
+          "name": "sales_lines_document_position",
+          "columns": [
+            "owner_id",
+            "document_id",
+            "position"
+          ],
+          "isUnique": true
+        },
+        "sales_lines_document_reference": {
+          "name": "sales_lines_document_reference",
+          "columns": [
+            "owner_id",
+            "document_id",
+            "reference"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sales_lines_owner_id_document_id_sales_documents_owner_id_id_fk": {
+          "name": "sales_lines_owner_id_document_id_sales_documents_owner_id_id_fk",
+          "tableFrom": "sales_lines",
+          "tableTo": "sales_documents",
+          "columnsFrom": [
+            "owner_id",
+            "document_id"
+          ],
+          "columnsTo": [
+            "owner_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "sales_line_quantity_valid": {
+          "name": "sales_line_quantity_valid",
+          "value": "\"sales_lines\".\"quantity\" IS NULL OR (typeof(\"sales_lines\".\"quantity\") = 'integer' AND \"sales_lines\".\"quantity\" BETWEEN 1 AND 9007199254740991)"
+        },
+        "sales_line_price_valid": {
+          "name": "sales_line_price_valid",
+          "value": "\"sales_lines\".\"unit_price_cents\" IS NULL OR (typeof(\"sales_lines\".\"unit_price_cents\") = 'integer' AND \"sales_lines\".\"unit_price_cents\" BETWEEN 0 AND 9007199254740991)"
+        }
+      }
+    },
+    "sales_requests": {
+      "name": "sales_requests",
+      "columns": {
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "payload_hash": {
+          "name": "payload_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "document_id": {
+          "name": "document_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valid": {
+          "name": "valid",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "sales_requests_owner_id_request_id_pk": {
+          "columns": [
+            "owner_id",
+            "request_id"
+          ],
+          "name": "sales_requests_owner_id_request_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "sales_request_commit_valid": {
+          "name": "sales_request_commit_valid",
+          "value": "\"sales_requests\".\"valid\" = 1"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "portfolio_rows_page_order": {
+        "columns": {
+          "\"delivery_date\" DESC": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}

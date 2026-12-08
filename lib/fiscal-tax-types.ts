@@ -1,3 +1,5 @@
+import type { CreditEstimate, CreditRule } from "./fiscal-tax-credit";
+
 export type TaxFlowTotals = {
   documents: number;
   productsCents: number;
@@ -33,9 +35,15 @@ export type TaxMonthResult = {
   estimate: {
     icmsBalanceCents: number;
     ipiBalanceCents: number;
+    /** Destacado nas saídas − crédito estimado sobre insumos. */
+    pisBalanceCents: number;
+    cofinsBalanceCents: number;
   };
   days: TaxDay[];
   issues: TaxDocumentIssue[];
+  /** Estimate built from the company's own input criterion; never read from the XML. */
+  inputCredit: CreditEstimate & { rules: CreditRule[] };
 };
+export type TaxCreditRuleCommand = { action: "set_credit_rule"; companyCnpj: string; kind: string; value: string; category: string | null };
 
 export const TAX_MONTH_BATCH = 20;

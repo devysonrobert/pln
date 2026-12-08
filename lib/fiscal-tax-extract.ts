@@ -5,7 +5,7 @@ import { XMLParser } from "fast-xml-parser";
  * It never computes a tax, applies a rate or decides whether a credit is allowed:
  * every number returned is copied from the XML (ICMSTot and det/prod) and converted to integer cents.
  */
-export const TAX_EXTRACTOR_VERSION = 1;
+export const TAX_EXTRACTOR_VERSION = 2;
 
 export type TaxFlow = "saida" | "entrada";
 export type TaxTotals = {
@@ -28,6 +28,8 @@ export type TaxTotals = {
   cofinsCents: number;
 };
 export type TaxCfopLine = { cfop: string; productsCents: number; items: number };
+/** One det item as stated by the issuer. pisCst/cofinsCst are the issuer's own CST (its saída), "" when absent. */
+export type TaxItem = { cfop: string; ncm: string; productsCents: number; discountCents: number; icmsCents: number; pisCst: string; cofinsCst: string };
 export type TaxExtraction = {
   operationType: "0" | "1";
   purpose: "1" | "2" | "3" | "4";
@@ -35,6 +37,7 @@ export type TaxExtraction = {
   recipientDocument: string;
   totals: TaxTotals;
   cfops: TaxCfopLine[];
+  items: TaxItem[];
 };
 
 export class TaxExtractError extends Error {
@@ -78,6 +81,17 @@ export function moneyToCents(value: string, field: string): number {
   return Number(cents);
 }
 const required = (parent: Node, name: string) => moneyToCents(requiredText(parent, name), name);
+const optionalMoney = (parent: Node, name: string) => { const value = optionalText(parent, name); return value === null ? 0 : moneyToCents(value, name); };
+
+/** Reads the single tax subgroup (e.g. ICMS00, PISAliq) of an imposto group. Returns null when the group is absent. */
+function subgroup(parent: Node, name: string): Node | null {
+  const values = find(parent, name);
+  if (!values.length) return null;
+  if (values.length > 1 || !values[0] || typeof values[0] !== "object") return fail("INVALID_STRUCTURE", `Grupo ${name} repetido no item.`);
+  const inner = Object.entries(values[0] as Node).filter(([key]) => !key.startsWith("@_") && !key.startsWith("#"));
+  if (inner.length !== 1 || !inner[0][1] || typeof inner[0][1] !== "object") return fail("INVALID_STRUCTURE", `Grupo ${name} do item sem tributação única.`);
+  return inner[0][1] as Node;
+}
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", parseTagValue: false, parseAttributeValue: false, trimValues: false, processEntities: false, ignoreDeclaration: true, ignorePiTags: true, htmlEntities: false });
 
@@ -106,17 +120,25 @@ export function extractNfeTaxes(xml: string): TaxExtraction {
     pisCents: required(t, "vPIS"), cofinsCents: required(t, "vCOFINS"),
   };
   const byCfop = new Map<string, TaxCfopLine>();
+  const items: TaxItem[] = [];
   for (const value of find(info, "det")) {
     if (!value || typeof value !== "object") return fail("INVALID_STRUCTURE", "Item da NF-e inválido.");
     const prod = group(value as Node, "prod");
     const cfop = requiredText(prod, "CFOP");
     if (!/^[1235-7]\d{3}$/.test(cfop)) return fail("INVALID_FIELD", "CFOP do item fora do formato.");
+    const productsCents = required(prod, "vProd");
     const line = byCfop.get(cfop) ?? { cfop, productsCents: 0, items: 0 };
-    line.productsCents += required(prod, "vProd"); line.items += 1;
+    line.productsCents += productsCents; line.items += 1;
     byCfop.set(cfop, line);
+    const taxes = find(value as Node, "imposto");
+    const imposto = taxes.length === 1 && taxes[0] && typeof taxes[0] === "object" ? taxes[0] as Node : null;
+    const icms = imposto ? subgroup(imposto, "ICMS") : null;
+    const pis = imposto ? subgroup(imposto, "PIS") : null;
+    const cofins = imposto ? subgroup(imposto, "COFINS") : null;
+    items.push({ cfop, ncm: optionalText(prod, "NCM") ?? "", productsCents, discountCents: optionalMoney(prod, "vDesc"), icmsCents: icms ? optionalMoney(icms, "vICMS") : 0, pisCst: pis ? optionalText(pis, "CST") ?? "" : "", cofinsCst: cofins ? optionalText(cofins, "CST") ?? "" : "" });
   }
   if (!byCfop.size) return fail("INVALID_STRUCTURE", "NF-e sem itens.");
-  return { operationType, purpose: purpose as TaxExtraction["purpose"], issuerCnpj, recipientDocument, totals, cfops: [...byCfop.values()].sort((a, b) => a.cfop.localeCompare(b.cfop)) };
+  return { operationType, purpose: purpose as TaxExtraction["purpose"], issuerCnpj, recipientDocument, totals, cfops: [...byCfop.values()].sort((a, b) => a.cfop.localeCompare(b.cfop)), items };
 }
 
 /**

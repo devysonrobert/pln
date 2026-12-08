@@ -18,7 +18,7 @@ function makeXml({ issuer = pln, recipient = client, number = 1, day = "2026-11-
   const head = `35${day.slice(2, 4)}${day.slice(5, 7)}${issuer}55001${String(number).padStart(9, "0")}112345678`, key = head + dv(head);
   const t = { ...TOT, ...totals }; for (const name of drop) delete t[name];
   const tot = Object.entries(t).map(([k, v]) => `<${k}>${v}</${k}>`).join("");
-  const det = items.map(([cfop, value], i) => `<det nItem="${i + 1}"><prod><cProd>${i + 1}</cProd><CFOP>${cfop}</CFOP><vProd>${value}</vProd></prod></det>`).join("");
+  const det = items.map(([cfop, value, tax], i) => `<det nItem="${i + 1}"><prod><cProd>${i + 1}</cProd>${tax?.ncm ? `<NCM>${tax.ncm}</NCM>` : ""}<CFOP>${cfop}</CFOP><vProd>${value}</vProd>${tax?.desc ? `<vDesc>${tax.desc}</vDesc>` : ""}</prod>${tax ? `<imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><vICMS>${tax.icms ?? "0.00"}</vICMS></ICMS00></ICMS><PIS><PISAliq><CST>${tax.pis ?? "01"}</CST><vPIS>0.00</vPIS></PISAliq></PIS><COFINS><COFINSAliq><CST>${tax.pis ?? "01"}</CST><vCOFINS>0.00</vCOFINS></COFINSAliq></COFINS></imposto>` : ""}</det>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe${key}" versao="4.00"><ide><cUF>35</cUF><cNF>12345678</cNF><mod>55</mod><serie>1</serie><nNF>${number}</nNF><dhEmi>${day}T09:00:00-03:00</dhEmi><tpNF>${tpNF}</tpNF><tpEmis>1</tpEmis><cDV>${key.at(-1)}</cDV><tpAmb>1</tpAmb><finNFe>${finNFe}</finNFe></ide><emit><CNPJ>${issuer}</CNPJ><xNome>EMITENTE FICTICIO</xNome></emit><dest><CNPJ>${recipient}</CNPJ><xNome>DESTINATARIO FICTICIO</xNome></dest>${det}<total><ICMSTot>${tot}</ICMSTot></total><cobr><dup><nDup>001</nDup><dVenc>2026-12-27</dVenc><vDup>${t.vNF ?? "1.00"}</vDup></dup></cobr></infNFe><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><Reference URI="#NFe${key}"><DigestValue>dGVzdA==</DigestValue></Reference></SignedInfo><SignatureValue>dGVzdA==</SignatureValue></Signature></NFe><protNFe versao="4.00"><infProt><tpAmb>1</tpAmb><chNFe>${key}</chNFe><dhRecbto>${day}T09:01:00-03:00</dhRecbto><nProt>135260000000001</nProt><digVal>dGVzdA==</digVal><cStat>100</cStat></infProt></protNFe></nfeProc>`;
 }
 function fixture() {
@@ -44,9 +44,10 @@ function fixture() {
     };
     new vm.Script(`(function(require,module,exports){\n${compiled}\n})`, { filename }).runInThisContext()(localRequire, module, module.exports); return module.exports;
   }
-  const finance = load("lib/finance-store.ts"), store = load("lib/fiscal-tax-store.ts"), extract = load("lib/fiscal-tax-extract.ts");
+  const finance = load("lib/finance-store.ts"), store = load("lib/fiscal-tax-store.ts"), extract = load("lib/fiscal-tax-extract.ts"), credit = load("lib/fiscal-tax-credit.ts");
   const importXml = (xml, direction, actor = owner) => finance.executeFinanceCommand(actor, { requestId: crypto.randomUUID(), action: "import_xml", xml, direction, companyCnpj: pln }).then(r => r.document);
-  return { sql, store, extract, importXml };
+  const createCompany = async () => { const fiscal = load("lib/fiscal-store.ts"); await fiscal.executeFiscalCommand(owner, { requestId: crypto.randomUUID(), action: "create_company", cnpj: pln, legalName: "EMPRESA FICTICIA LTDA", tradeName: "", state: "SP" }); };
+  return { sql, store, extract, credit, importXml, createCompany };
 }
 let count = 0;
 async function test(name, run) { const f = fixture(); try { await run(f); count++; console.log(`OK ${name}`); } catch (e) { console.error(`FAIL ${name}`); throw e; } finally { f.sql.close(); } }
@@ -100,5 +101,42 @@ await test("processa em lotes e completa nas chamadas seguintes", async f => {
 });
 await test("parâmetros inválidos são recusados", async f => {
   for (const params of [{ companyCnpj: "", month: "2026-11" }, { companyCnpj: pln, month: "2026-13" }, { companyCnpj: pln, month: "26-11" }]) await assert.rejects(f.store.getTaxMonth(owner, params), e => e.status === 400);
+});
+const item = (over = {}) => ({ cfop: "6101", ncm: "52083200", productsCents: 100000, discountCents: 0, icmsCents: 12000, pisCst: "01", cofinsCst: "01", ...over });
+const doc = (items, over = {}) => ({ documentId: crypto.randomUUID(), purpose: "1", issuedByCompany: false, supplierCnpj: supplier, supplierName: "TECELAGEM FICTICIA", items, ...over });
+await test("crédito: base sem ICMS, alíquotas legais e arredondamento em centavos", async ({ credit }) => {
+  const r = credit.estimateInputCredit([doc([item({ discountCents: 1000 })])], [{ kind: "supplier", value: supplier, category: "tecido" }]);
+  assert.equal(r.baseCents, 87000); assert.equal(r.byCategory.tecido, 87000);
+  assert.equal(r.pisCents, 1436); assert.equal(r.cofinsCents, 6612); // 870,00 × 1,65% = 14,355 → 14,36; × 7,6% = 66,12
+  assert.equal(credit.applyRate(1, 165n), 0); assert.equal(credit.applyRate(31, 165n), 1);
+});
+await test("crédito: o que é ambíguo fica fora e é contado pelo motivo", async ({ credit }) => {
+  const rules = [{ kind: "supplier", value: supplier, category: "aviamento" }, { kind: "ncm", value: "9606", category: "tecido" }, { kind: "cfop", value: "6102", category: "nao_insumo" }];
+  const r = credit.estimateInputCredit([
+    doc([item(), item({ cfop: "6902" }), item({ cfop: "3101" }), item({ pisCst: "06" }), item({ pisCst: "49", cofinsCst: "49" }), item({ ncm: "96062100" }), item({ cfop: "6102" })]),
+    doc([item()], { purpose: "4" }), doc([item()], { issuedByCompany: true }), doc([item()], { supplierCnpj: client, supplierName: "SEM REGRA" }),
+  ], rules);
+  assert.equal(r.baseCents, 88000); assert.equal(r.byCategory.aviamento, 88000);
+  // A CFOP or NCM rule that disagrees with the supplier rule is a conflict: excluded, never silently overridden.
+  const expected = { shipment: 1, import: 1, no_contribution: 1, cst_other: 1, conflict: 2, not_input: 0, return_or_adjustment: 1, own_issued: 1, unclassified: 1, invalid_base: 0 };
+  assert.deepEqual(Object.fromEntries(Object.entries(r.excluded).map(([k, v]) => [k, v.items])), expected);
+  assert.equal(credit.estimateInputCredit([doc([item()])], [{ kind: "supplier", value: supplier, category: "nao_insumo" }]).excluded.not_input.items, 1);
+  assert.deepEqual(r.suppliers.map(s => [s.cnpj, s.category]), [[supplier, "aviamento"], [client, null]]);
+});
+await test("crédito: regra salva por empresa entra no mês; remover volta a zero", async f => {
+  await f.createCompany();
+  await f.importXml(makeXml({ issuer: supplier, recipient: pln, number: 21, day: "2026-11-06", items: [["6101", "2000.00", { ncm: "52083200", icms: "240.00" }], ["6902", "500.00", { icms: "0.00" }]], totals: { vProd: "2500.00", vNF: "2500.00" } }), "payable");
+  let m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(m.inputCredit.baseCents, 0); assert.equal(m.inputCredit.excluded.unclassified.baseCents, 176000); assert.equal(m.inputCredit.excluded.shipment.items, 1);
+  await f.store.setCreditRule(owner, { action: "set_credit_rule", companyCnpj: pln, kind: "supplier", value: supplier, category: "tecido" });
+  m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(m.inputCredit.baseCents, 176000); assert.equal(m.inputCredit.pisCents, 2904); assert.equal(m.inputCredit.cofinsCents, 13376);
+  assert.equal(m.estimate.pisBalanceCents, m.fromXml.saida.pisCents - 2904);
+  await assert.rejects(f.store.setCreditRule(other, { action: "set_credit_rule", companyCnpj: pln, kind: "supplier", value: supplier, category: "tecido" }), e => e.status === 404);
+  await assert.rejects(f.store.setCreditRule(owner, { action: "set_credit_rule", companyCnpj: pln, kind: "cfop", value: "99", category: "tecido" }), e => e.status === 400);
+  await assert.rejects(f.store.setCreditRule(owner, { action: "set_credit_rule", companyCnpj: pln, kind: "ncm", value: "52", category: "outro" }), e => e.status === 400);
+  await f.store.setCreditRule(owner, { action: "set_credit_rule", companyCnpj: pln, kind: "supplier", value: supplier, category: null });
+  m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(m.inputCredit.baseCents, 0); assert.equal(m.inputCredit.rules.length, 0);
 });
 console.log(`${count} cenários de impostos do mês OK`);
