@@ -7,12 +7,16 @@
  *   (sem --aplicar: só valida o pacote e gera os arquivos em .migracao/; nada é gravado na Cloudflare)
  *   node scripts/migration/importar.mjs --pacote ... --d1 pln-db --r2 pln-arquivos --aplicar
  *
+ * --pacote aceita o .zip ou uma PASTA com o pacote já extraído (manifest.json, tabelas/, r2/).
+ * Use a pasta para pacotes acima de 2 GiB: o Node não lê arquivos desse tamanho de uma vez,
+ * e zips acima de 4 GiB gerados no navegador não têm zip64.
+ *
  * Segurança: recusa importar se o D1 de destino já tiver linhas nas tabelas do pacote
  * (evita duplicar em reexecução). Depois, confira em /migracao no sistema novo.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { strFromU8, unzipSync } from "fflate";
@@ -23,11 +27,12 @@ const SAFE_IDENT = /^[a-z][a-z0-9_]{0,63}$/;
 const STATEMENTS_PER_FILE = 2000;
 
 function args() {
-  const out = { pacote: "", d1: "", r2: "", aplicar: false, local: false, config: "" };
+  const out = { pacote: "", d1: "", r2: "", aplicar: false, local: false, config: "", somenteR2: false };
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i];
     if (name === "--aplicar") out.aplicar = true;
+    else if (name === "--somente-r2") out.somenteR2 = true; // retomada: D1 já importado, regrava só os arquivos (put é idempotente)
     else if (name === "--local") out.local = true; // testes: grava no D1/R2 local do wrangler
     else if (name === "--pacote" || name === "--d1" || name === "--r2" || name === "--config") out[name.slice(2)] = argv[++i] ?? "";
     else throw new Error(`Argumento desconhecido: ${name}`);
@@ -62,14 +67,35 @@ export function sqlLiteral(cell) {
   throw new Error("Valor desconhecido no pacote.");
 }
 
+/** Opens the package as a zip (small) or an extracted folder (any size). Returns a reader by entry name. */
+function openPackage(pacote) {
+  if (statSync(pacote).isDirectory()) {
+    const base = path.resolve(pacote);
+    return {
+      kind: "pasta",
+      read(name) {
+        const full = path.resolve(base, ...name.split("/"));
+        if (!full.startsWith(base + path.sep)) throw new Error(`Caminho inválido no pacote: ${name}`);
+        return existsSync(full) ? new Uint8Array(readFileSync(full)) : undefined;
+      },
+      path(name) { return path.resolve(base, ...name.split("/")); },
+    };
+  }
+  const files = unzipSync(new Uint8Array(readFileSync(pacote)));
+  return { kind: "zip", read: name => files[name], path: null };
+}
+
 function main() {
   const options = args();
   const target = options.local ? ["--local", "--persist-to", ".wrangler/state"] : ["--remote"];
   const config = options.config ? ["--config", options.config] : [];
-  const files = unzipSync(new Uint8Array(readFileSync(options.pacote)));
-  const manifest = JSON.parse(strFromU8(files["manifest.json"]));
+  const pkg = openPackage(options.pacote);
+  const manifestBytes = pkg.read("manifest.json");
+  const r2IndexBytes = pkg.read("r2/index.json");
+  if (!manifestBytes || !r2IndexBytes) throw new Error("Pacote inválido: faltam manifest.json ou r2/index.json.");
+  const manifest = JSON.parse(strFromU8(manifestBytes));
   if (manifest.format !== "pln-migracao-v1") throw new Error("Formato de pacote desconhecido.");
-  const r2Index = JSON.parse(strFromU8(files["r2/index.json"]));
+  const r2Index = JSON.parse(strFromU8(r2IndexBytes));
 
   const workDir = path.join(root, ".migracao");
   rmSync(workDir, { recursive: true, force: true });
@@ -80,7 +106,7 @@ function main() {
   const statements = [];
   const tables = manifest.tables.filter(t => t.scope !== "skipped");
   for (const table of tables) {
-    const file = files[`tabelas/${table.name}.json`];
+    const file = pkg.read(`tabelas/${table.name}.json`);
     if (!file) throw new Error(`Pacote sem a tabela ${table.name}.`);
     const data = JSON.parse(strFromU8(file));
     if (data.rows.length !== table.rows) throw new Error(`${table.name}: ${data.rows.length} linhas no arquivo, ${table.rows} no manifesto.`);
@@ -98,12 +124,20 @@ function main() {
   }
 
   // 2. Validate every R2 object against its recorded SHA-256 before touching the destination.
+  // From a folder the objects are read in place (one at a time); from a zip they are written to .migracao/r2.
+  const r2Files = new Map();
   for (const entry of r2Index) {
     const keyHash = createHash("sha256").update(entry.key).digest("hex");
-    const bytes = files[`r2/${keyHash}.bin`];
+    const name = `r2/${keyHash}.bin`;
+    const bytes = pkg.read(name);
     if (!bytes) throw new Error(`Pacote sem o arquivo ${entry.key}.`);
     if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256Downloaded) throw new Error(`SHA-256 divergente no pacote: ${entry.key}`);
-    writeFileSync(path.join(workDir, "r2", `${keyHash}.bin`), bytes);
+    if (pkg.path) r2Files.set(entry.key, pkg.path(name));
+    else {
+      const out = path.join(workDir, "r2", `${keyHash}.bin`);
+      writeFileSync(out, bytes);
+      r2Files.set(entry.key, out);
+    }
   }
 
   const totalRows = tables.reduce((sum, t) => sum + t.rows, 0);
@@ -111,6 +145,21 @@ function main() {
   const skipped = manifest.tables.filter(t => t.scope === "skipped");
   if (skipped.length) console.log(`Fora do escopo (não importadas): ${skipped.map(t => `${t.name} (${t.rows})`).join(", ")}`);
   if (!options.aplicar) { console.log("Modo conferência: nada foi gravado. Use --aplicar para importar."); return; }
+
+  function putAllR2() {
+    for (const [index, entry] of r2Index.entries()) {
+      console.log(`R2: ${index + 1} de ${r2Index.length}`);
+      const put = ["r2", "object", "put", `${options.r2}/${entry.key}`, ...target, ...config, "--file", r2Files.get(entry.key)];
+      if (entry.contentType) put.push("--content-type", entry.contentType);
+      wrangler(put);
+    }
+  }
+
+  if (options.somenteR2) {
+    putAllR2();
+    console.log("Arquivos regravados. Confira em /migracao no sistema novo.");
+    return;
+  }
 
   // 3. Destination must be empty for the imported tables (idempotency guard).
   // D1 caps compound SELECT terms, so count in small groups.
@@ -126,13 +175,7 @@ function main() {
     console.log(`D1: parte ${index + 1} de ${sqlFiles.length}…`);
     wrangler(["d1", "execute", options.d1, ...target, ...config, "--yes", "--file", file]);
   }
-  for (const [index, entry] of r2Index.entries()) {
-    console.log(`R2: ${index + 1} de ${r2Index.length}`);
-    const keyHash = createHash("sha256").update(entry.key).digest("hex");
-    const put = ["r2", "object", "put", `${options.r2}/${entry.key}`, ...target, ...config, "--file", path.join(workDir, "r2", `${keyHash}.bin`)];
-    if (entry.contentType) put.push("--content-type", entry.contentType);
-    wrangler(put);
-  }
+  putAllR2();
   console.log("Importação concluída. Agora abra /migracao no sistema novo e use 'Conferir pacote'.");
 }
 

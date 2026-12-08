@@ -52,6 +52,34 @@ async function downloadObject(key: string): Promise<Downloaded> {
   };
 }
 
+const ZIP_READ_LIMIT = 2 * 1024 ** 3;
+
+/**
+ * Reads manifest.json and r2/index.json either from a small .zip or from the two JSON files picked together
+ * (extracted package). Big zips cannot be loaded into browser memory, and zips above 4 GiB lack zip64.
+ */
+async function readPackageSummary(picked: File[]): Promise<{ old: MigrationManifest; oldR2: HashedEntry[] }> {
+  if (picked.length === 1 && picked[0].name.toLowerCase().endsWith(".zip")) {
+    const [zipFile] = picked;
+    if (zipFile.size >= ZIP_READ_LIMIT) throw new Error("Pacote grande demais para ler no navegador. Extraia e selecione juntos manifest.json e r2/index.json.");
+    const files = unzipSync(new Uint8Array(await zipFile.arrayBuffer()), { filter: entry => entry.name === "manifest.json" || entry.name === "r2/index.json" });
+    if (!files["manifest.json"] || !files["r2/index.json"]) throw new Error("Pacote inválido: faltam manifest.json ou r2/index.json.");
+    return {
+      old: JSON.parse(strFromU8(files["manifest.json"])) as MigrationManifest,
+      oldR2: JSON.parse(strFromU8(files["r2/index.json"])) as HashedEntry[],
+    };
+  }
+  let old: MigrationManifest | null = null;
+  let oldR2: HashedEntry[] | null = null;
+  for (const file of picked) {
+    const parsed: unknown = JSON.parse(await file.text());
+    if (Array.isArray(parsed)) oldR2 = parsed as HashedEntry[];
+    else if (parsed && typeof parsed === "object" && (parsed as { format?: unknown }).format === "pln-migracao-v1") old = parsed as MigrationManifest;
+  }
+  if (!old || !oldR2) throw new Error("Selecione juntos o manifest.json e o r2/index.json do pacote (ou um .zip pequeno).");
+  return { old, oldR2 };
+}
+
 function timestamp(): string {
   return new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
 }
@@ -119,14 +147,11 @@ export default function MigrationPage() {
     }
   }, []);
 
-  const runCheck = useCallback(async (file: File) => {
+  const runCheck = useCallback(async (picked: File[]) => {
     setDiff(null);
     try {
       setPhase({ kind: "running", step: "Lendo pacote exportado…" });
-      const files = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: entry => entry.name === "manifest.json" || entry.name === "r2/index.json" });
-      if (!files["manifest.json"] || !files["r2/index.json"]) throw new Error("Pacote inválido: faltam manifest.json ou r2/index.json.");
-      const old = JSON.parse(strFromU8(files["manifest.json"])) as MigrationManifest;
-      const oldR2 = JSON.parse(strFromU8(files["r2/index.json"])) as HashedEntry[];
+      const { old, oldR2 } = await readPackageSummary(picked);
 
       setPhase({ kind: "running", step: "Lendo resumo atual…" });
       const current = await getJson<MigrationManifest>({ op: "manifest" });
@@ -176,10 +201,13 @@ export default function MigrationPage() {
         </button>
         <label className={`rounded-md border border-neutral-300 px-4 py-3 text-center ${busy ? "opacity-40" : "cursor-pointer"}`}>
           Conferir pacote contra este banco
-          <input type="file" accept=".zip" className="hidden" disabled={busy}
-            onChange={event => { const file = event.target.files?.[0]; if (file) void runCheck(file); event.target.value = ""; }} />
+          <input type="file" accept=".zip,.json" multiple className="hidden" disabled={busy}
+            onChange={event => { const picked = Array.from(event.target.files ?? []); if (picked.length) void runCheck(picked); event.target.value = ""; }} />
         </label>
       </section>
+      <p className="mt-2 text-xs text-neutral-500">
+        Pacotes grandes (acima de 2 GB): selecione juntos o manifest.json e o r2/index.json da pasta extraída, em vez do .zip.
+      </p>
 
       <div className="mt-6" aria-live="polite">
         {phase.kind === "running" && <p className="text-neutral-700">{phase.step}</p>}
