@@ -50,13 +50,13 @@ function DirectDiscount({group}:{group:string}) { return directDiscountClass(gro
 export function TitleTable({ rows, disabled = false, onToggle, onDetail }: { rows: ReceivableTitle[]; disabled?: boolean; onToggle?: (row: ReceivableTitle, selected: boolean) => void; onDetail: (row: ReceivableTitle) => void }) {
   return <div className="rec-table-scroll"><table className="rec-table rec-titles-table"><thead><tr>{onToggle && <th scope="col" className="rec-select-column"><span className="sr-only">Na carteira simples</span></th>}<th scope="col">Nota / parcela</th><th scope="col">Cliente / grupo econômico</th><th scope="col">Empresa</th><th scope="col">Vencimento</th><th scope="col" className="rec-number">Saldo a receber</th><th scope="col">Situação</th><th scope="col"><span className="sr-only">Detalhes</span></th></tr></thead><tbody>{rows.map(row => <tr key={row.titleKey} className={row.groupIsClient ? undefined : directDiscountClass(row.economicGroup)}>
     {onToggle && <td className="rec-select-column"><input type="checkbox" checked={!!row.selected} disabled={disabled} aria-label={`${row.selected ? "Retirar" : "Incluir"} parcela ${row.duplicata} da empresa ${row.companyAlias} na carteira simples`} onChange={event => onToggle(row, event.target.checked)}/></td>}
-    <td><button type="button" className="rec-cell-link" onClick={() => onDetail(row)}>{row.note || "Sem NF"}</button><small>{row.duplicata}</small></td>
+    <td className="rec-col-note"><button type="button" className="rec-cell-link" onClick={() => onDetail(row)}>{row.note || "Sem NF"}</button><small>{row.duplicata}</small></td>
     <td className="rec-client-cell"><strong title={row.clientName}>{row.clientName}</strong><small title={row.economicGroup}>{row.groupIsClient ? "Razão social como grupo" : row.economicGroup}</small>{!row.groupIsClient && <DirectDiscount group={row.economicGroup}/>}</td>
-    <td><span>{row.companyAlias}</span><small>{row.titleType}</small></td>
-    <td><span>{dateLabel(row.effectiveDueOn)}</span>{row.extendedDueOn && row.extendedDueOn !== row.dueOn && <small>Prorrogado</small>}</td>
-    <td className="rec-number"><strong>{money(row.balanceCents)}</strong></td>
-    <td><StatusBadge status={row.status}/>{!onToggle && !row.selected && <small>Fora da seleção</small>}</td>
-    <td><button type="button" className="rec-icon-button" aria-label={`Detalhes da parcela ${row.duplicata}`} onClick={() => onDetail(row)}><FileText size={17}/></button></td>
+    <td className="rec-col-company"><span>{row.companyAlias}</span><small>{row.titleType}</small></td>
+    <td className="rec-col-due"><span>{dateLabel(row.effectiveDueOn)}</span>{row.extendedDueOn && row.extendedDueOn !== row.dueOn && <small>Prorrogado</small>}</td>
+    <td className="rec-number rec-col-balance"><strong>{money(row.balanceCents)}</strong></td>
+    <td className="rec-col-status"><StatusBadge status={row.status}/>{!onToggle && !row.selected && <small>Fora da seleção</small>}</td>
+    <td className="rec-col-detail"><button type="button" className="rec-icon-button" aria-label={`Detalhes da parcela ${row.duplicata}`} onClick={() => onDetail(row)}><FileText size={17}/></button></td>
   </tr>)}</tbody></table></div>;
 }
 
