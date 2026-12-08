@@ -6,7 +6,7 @@ import { api, errorText } from "@/lib/catalog-client";
 import { FISCAL_STATES, type FiscalCompany, type FiscalCompanyCommand, type FiscalCompanyCommandResult, type FiscalCompaniesResult, type FiscalState } from "@/lib/fiscal-types";
 import { Modal } from "@/components/catalog/ui";
 import FinanceWorkspace from "@/components/finance/finance-workspace";
-import FiscalDistribution from "./fiscal-distribution";
+import FiscalDfe from "./fiscal-dfe";
 import FiscalCertificateDialog from "@/components/fiscal/fiscal-certificate-dialog";
 import FiscalSefazDialog from "@/components/fiscal/fiscal-sefaz-dialog";
 import FiscalTaxMonth from "@/components/fiscal/fiscal-tax-month";
@@ -101,7 +101,7 @@ export default function FiscalWorkspace({ onToast, onBusyChange, onDirtyChange }
     
     {tab === "vault" ? <>
       <header className="fiscal-heading"><div><h2>Cofre de Notas</h2><p>Todas as NF-e de entrada e saída da empresa, guardadas com o XML original. Daqui saem os impostos do mês.</p></div></header>
-      <FiscalDistribution key={selectedCompany?.id || "choose-company"} company={selectedCompany}/>
+      <FiscalDfe key={selectedCompany?.id || "choose-company"} company={selectedCompany}/>
       {selectedCompany && <div className="fiscal-selected-context"><span><strong>{selectedCompany.tradeName || selectedCompany.legalName}</strong>{cnpjLabel(selectedCompany.cnpj)} · {selectedCompany.state}{!selectedCompany.active && " · Arquivada"}</span><button type="button" className="fiscal-text-button" onClick={() => { if (canNavigate()) { setDocumentDirty(false); setTab("companies"); } }}>Certificado e conexão<ChevronRight size={14}/></button></div>}
       <FinanceWorkspace key={selectedCnpj || "all-companies"} mode="documents" companyCnpj={selectedCnpj || undefined} onToast={onToast} onBusyChange={setDocumentBusy} onDirtyChange={setDocumentDirty}/>
     </> : tab === "taxes" ? <FiscalTaxMonth key={selectedCompany?.id || "choose-company"} company={selectedCompany}/> : <>

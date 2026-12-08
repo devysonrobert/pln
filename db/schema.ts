@@ -548,3 +548,38 @@ export const fiscalTaxCreditRules = sqliteTable("fiscal_tax_credit_rules", {
   check("fiscal_tax_credit_rule_category_valid", sql`${table.category} IN ('tecido','aviamento','faccao','nao_insumo')`),
   check("fiscal_tax_credit_rule_value_valid", sql`length(${table.value}) BETWEEN 2 AND 14`),
 ]);
+
+/** Distribuição DF-e: NSU position per company and environment, kept by the ERP (the bridge only enforces the NT wait). */
+export const fiscalDfeCursors = sqliteTable("fiscal_dfe_cursors", {
+  ownerId: text("owner_id").notNull(), companyId: text("company_id").notNull(), environment: text("environment").notNull(),
+  lastNsu: text("last_nsu").notNull(), maxNsu: text("max_nsu").notNull().default(""), nextAllowedAt: integer("next_allowed_at").notNull().default(0),
+  lastStatus: text("last_status").notNull().default(""), lastMessage: text("last_message").notNull().default(""), updatedAt: text("updated_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.companyId, table.environment] }),
+  check("fiscal_dfe_cursor_environment_valid", sql`${table.environment} IN ('homologation','production')`),
+  check("fiscal_dfe_cursor_nsu_valid", sql`length(${table.lastNsu})=15 AND ${table.lastNsu} NOT GLOB '*[^0-9]*'`),
+]);
+/** One row per consultation attempt: reserved before the bridge call, so a retry never sends twice. */
+export const fiscalDfeRequests = sqliteTable("fiscal_dfe_requests", {
+  ownerId: text("owner_id").notNull(), requestId: text("request_id").notNull(), companyId: text("company_id").notNull(), environment: text("environment").notNull(),
+  fromNsu: text("from_nsu").notNull(), state: text("state").notNull(), outcome: text("outcome"), status: text("status"), message: text("message"),
+  documents: integer("documents").notNull().default(0), createdAt: text("created_at").notNull(), completedAt: text("completed_at"),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.requestId] }),
+  index("fiscal_dfe_requests_company_date").on(table.ownerId, table.companyId, table.createdAt),
+  check("fiscal_dfe_request_state_valid", sql`${table.state} IN ('processing','completed','unconfirmed','not_sent')`),
+]);
+/** Documents received from the distribution. The XML itself is in R2 (object_key); only extracted facts live here. */
+export const fiscalDfeDocuments = sqliteTable("fiscal_dfe_documents", {
+  ownerId: text("owner_id").notNull(), companyId: text("company_id").notNull(), environment: text("environment").notNull(), nsu: text("nsu").notNull(),
+  schema: text("schema").notNull(), nfKey: text("nf_key").notNull().default(""), issuerCnpj: text("issuer_cnpj").notNull().default(""),
+  issuerName: text("issuer_name").notNull().default(""), issuedAt: text("issued_at").notNull().default(""), operationType: text("operation_type").notNull().default(""),
+  totalCents: integer("total_cents"), situation: text("situation").notNull().default(""), complete: integer("complete").notNull().default(0),
+  objectKey: text("object_key").notNull(), xmlSha256: text("xml_sha256").notNull(), requestId: text("request_id").notNull(), createdAt: text("created_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.companyId, table.environment, table.nsu] }),
+  index("fiscal_dfe_documents_key").on(table.ownerId, table.companyId, table.nfKey),
+  index("fiscal_dfe_documents_issued").on(table.ownerId, table.companyId, table.environment, table.issuedAt),
+  check("fiscal_dfe_document_schema_valid", sql`${table.schema} IN ('resNFe','procNFe','resEvento','procEventoNFe')`),
+  check("fiscal_dfe_document_total_valid", sql`${table.totalCents} IS NULL OR (typeof(${table.totalCents})='integer' AND ${table.totalCents}>=0)`),
+]);
