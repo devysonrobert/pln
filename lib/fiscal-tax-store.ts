@@ -6,6 +6,24 @@ import { TAX_MONTH_BATCH, type TaxDay, type TaxDocumentIssue, type TaxFlowTotals
 
 function db(): D1Database { if (!env.DB) throw new CatalogError("O fiscal está sendo preparado. Tente novamente.", 503); return env.DB; }
 
+/**
+ * Source of the month: NF-e imported in the financial module plus authorized production NF-e (modelo 55) of the
+ * Cofre de Notas that are not already there (same key). The cache table keys both by their own document id.
+ */
+const SOURCE = `src AS (
+  SELECT d.id, d.owner_id, d.xml_sha256, d.issued_on, d.company_cnpj, d.created_at, d.number, d.series, d.counterparty_name, d.counterparty_cnpj, d.direction, d.original_xml, NULL AS object_key
+    FROM finance_documents d WHERE d.owner_id=? AND d.company_cnpj=? AND d.issued_on BETWEEN ? AND ?
+  UNION ALL
+  SELECT v.id, v.owner_id, v.xml_sha256, v.issued_on, v.company_cnpj, v.created_at, v.number, v.series,
+         CASE WHEN v.issuer_doc=v.company_cnpj THEN v.recipient_name ELSE v.issuer_name END,
+         CASE WHEN v.issuer_doc=v.company_cnpj THEN v.recipient_doc ELSE v.issuer_doc END,
+         CASE WHEN v.issuer_doc=v.company_cnpj THEN 'receivable' ELSE 'payable' END, NULL, v.object_key
+    FROM fiscal_vault_documents v
+   WHERE v.owner_id=? AND v.company_cnpj=? AND v.issued_on BETWEEN ? AND ? AND v.doc_type='nfe' AND v.status='authorized' AND v.environment='production'
+     AND NOT EXISTS (SELECT 1 FROM finance_documents x WHERE x.owner_id=v.owner_id AND x.company_cnpj=v.company_cnpj AND x.nf_key=v.doc_key))`;
+const sourceArgs = (owner: string, companyCnpj: string, first: string, last: string) => [owner, companyCnpj, first, last, owner, companyCnpj, first, last];
+const hex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+
 function companyCnpjOf(raw: unknown): string {
   const companyCnpj = (typeof raw === "string" ? raw : "").replace(/[.\-/\s]/g, "").toUpperCase();
   if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(companyCnpj)) throw new CatalogError("Selecione a empresa para acompanhar os impostos.");
@@ -38,23 +56,36 @@ function add(target: TaxFlowTotals, source: TaxFlowTotals): void {
   }
 }
 
-type Pending = { id: string; xmlSha256: string; issuedOn: string; originalXml: string };
+type Pending = { id: string; xmlSha256: string; issuedOn: string; originalXml: string | null; objectKey: string | null };
+
+/** Vault XMLs live in R2; the stored hash must match before anything is extracted from them. */
+async function pendingXml(row: Pending): Promise<string> {
+  if (row.originalXml !== null) return row.originalXml;
+  const object = row.objectKey && env.BUCKET ? await env.BUCKET.get(row.objectKey) : null;
+  if (!object) throw new TaxExtractError("XML_UNAVAILABLE", "XML do Cofre indisponível.");
+  const xml = await object.text();
+  if (hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(xml))) !== row.xmlSha256) throw new TaxExtractError("XML_MISMATCH", "XML do Cofre não confere com o registro.");
+  return xml;
+}
 
 /** Fills the derived cache for at most TAX_MONTH_BATCH documents per call. Idempotent. */
 async function extractPending(owner: string, companyCnpj: string, first: string, last: string): Promise<void> {
   const pending = await db().prepare(
-    `SELECT d.id, d.xml_sha256 AS xmlSha256, d.issued_on AS issuedOn, d.original_xml AS originalXml
-       FROM finance_documents d
+    `WITH ${SOURCE} SELECT d.id, d.xml_sha256 AS xmlSha256, d.issued_on AS issuedOn, d.original_xml AS originalXml, d.object_key AS objectKey
+       FROM src d
        LEFT JOIN fiscal_tax_documents f ON f.owner_id=d.owner_id AND f.document_id=d.id AND f.xml_sha256=d.xml_sha256 AND f.extractor_version=?
-      WHERE d.owner_id=? AND d.company_cnpj=? AND d.issued_on BETWEEN ? AND ? AND f.document_id IS NULL
+      WHERE f.document_id IS NULL
       ORDER BY d.issued_on, d.id LIMIT ?`,
-  ).bind(TAX_EXTRACTOR_VERSION, owner, companyCnpj, first, last, TAX_MONTH_BATCH).all<Pending>();
+  ).bind(...sourceArgs(owner, companyCnpj, first, last), TAX_EXTRACTOR_VERSION, TAX_MONTH_BATCH).all<Pending>();
   if (!pending.results.length) return;
   const at = new Date().toISOString();
-  const statements = pending.results.map(row => {
+  const xmls = await Promise.all(pending.results.map(row => pendingXml(row).catch((error: unknown) => error instanceof TaxExtractError ? error : new TaxExtractError("XML_UNAVAILABLE", "XML indisponível."))));
+  const statements = pending.results.map((row, index) => {
     let values: unknown[];
     try {
-      const extraction = extractNfeTaxes(row.originalXml);
+      const xml = xmls[index];
+      if (xml instanceof TaxExtractError) throw xml;
+      const extraction = extractNfeTaxes(xml);
       const t = extraction.totals;
       const detail = JSON.stringify({ cfops: extraction.cfops, items: extraction.items, discountCents: t.discountCents, freightCents: t.freightCents, insuranceCents: t.insuranceCents, otherCents: t.otherCents, icmsDesonCents: t.icmsDesonCents, icmsStBaseCents: t.icmsStBaseCents });
       values = ["ok", null, taxFlow(companyCnpj, extraction), extraction.purpose, t.productsCents, t.invoiceCents, t.icmsBaseCents, t.icmsCents, t.icmsStCents, t.fcpCents, t.fcpStCents, t.ipiCents, t.ipiDevolCents, t.pisCents, t.cofinsCents, detail];
@@ -77,23 +108,23 @@ export async function getTaxMonth(owner: string, params: Record<string, string>)
   const { companyCnpj, month } = parseTaxMonthQuery(params);
   const { first, last, days } = monthRange(month);
   await extractPending(owner, companyCnpj, first, last);
+  const src = sourceArgs(owner, companyCnpj, first, last);
   const valid = `f.owner_id=d.owner_id AND f.document_id=d.id AND f.xml_sha256=d.xml_sha256 AND f.extractor_version=${TAX_EXTRACTOR_VERSION}`;
   const [count, aggregates, issues] = await db().batch([
-    db().prepare(`SELECT COUNT(*) AS documents, MAX(d.created_at) AS lastImportAt,
+    db().prepare(`WITH ${SOURCE} SELECT COUNT(*) AS documents, MAX(d.created_at) AS lastImportAt,
         SUM(CASE WHEN f.status='ok' THEN 1 ELSE 0 END) AS extracted, SUM(CASE WHEN f.status='error' THEN 1 ELSE 0 END) AS failed
-        FROM finance_documents d LEFT JOIN fiscal_tax_documents f ON ${valid}
-        WHERE d.owner_id=? AND d.company_cnpj=? AND d.issued_on BETWEEN ? AND ?`).bind(owner, companyCnpj, first, last),
-    db().prepare(`SELECT f.issued_on AS issuedOn, f.flow, f.purpose, COUNT(*) AS documents,
+        FROM src d LEFT JOIN fiscal_tax_documents f ON ${valid}`).bind(...src),
+    db().prepare(`WITH ${SOURCE} SELECT f.issued_on AS issuedOn, f.flow, f.purpose, COUNT(*) AS documents,
         SUM(f.products_cents) AS productsCents, SUM(f.invoice_cents) AS invoiceCents, SUM(f.icms_base_cents) AS icmsBaseCents,
         SUM(f.icms_cents) AS icmsCents, SUM(f.icms_st_cents) AS icmsStCents, SUM(f.fcp_cents) AS fcpCents, SUM(f.fcp_st_cents) AS fcpStCents,
         SUM(f.ipi_cents) AS ipiCents, SUM(f.ipi_devol_cents) AS ipiDevolCents, SUM(f.pis_cents) AS pisCents, SUM(f.cofins_cents) AS cofinsCents
-        FROM fiscal_tax_documents f JOIN finance_documents d ON ${valid}
+        FROM fiscal_tax_documents f JOIN src d ON ${valid}
         WHERE f.owner_id=? AND f.company_cnpj=? AND f.issued_on BETWEEN ? AND ? AND f.status='ok' AND d.company_cnpj=f.company_cnpj
-        GROUP BY f.issued_on, f.flow, f.purpose`).bind(owner, companyCnpj, first, last),
-    db().prepare(`SELECT d.id AS documentId, d.number, d.series, d.issued_on AS issuedOn, d.counterparty_name AS counterpartyName, f.error_code AS errorCode
-        FROM fiscal_tax_documents f JOIN finance_documents d ON ${valid}
+        GROUP BY f.issued_on, f.flow, f.purpose`).bind(...src, owner, companyCnpj, first, last),
+    db().prepare(`WITH ${SOURCE} SELECT d.id AS documentId, d.number, d.series, d.issued_on AS issuedOn, d.counterparty_name AS counterpartyName, f.error_code AS errorCode
+        FROM fiscal_tax_documents f JOIN src d ON ${valid}
         WHERE f.owner_id=? AND f.company_cnpj=? AND f.issued_on BETWEEN ? AND ? AND f.status='error'
-        ORDER BY d.issued_on, d.number LIMIT 50`).bind(owner, companyCnpj, first, last),
+        ORDER BY d.issued_on, d.number LIMIT 50`).bind(...src, owner, companyCnpj, first, last),
   ]);
   const countRow = (count.results[0] ?? {}) as { documents?: number; lastImportAt?: string | null; extracted?: number | null; failed?: number | null };
   const documents = countRow.documents ?? 0, extracted = countRow.extracted ?? 0, failed = countRow.failed ?? 0;
@@ -111,10 +142,10 @@ export async function getTaxMonth(owner: string, params: Record<string, string>)
   }
   const [ruleRows, creditRows] = await db().batch([
     db().prepare("SELECT kind, value, category FROM fiscal_tax_credit_rules WHERE owner_id=? AND company_cnpj=? ORDER BY kind, value").bind(owner, companyCnpj),
-    db().prepare(`SELECT f.document_id AS documentId, f.purpose, d.direction, d.counterparty_cnpj AS supplierCnpj, d.counterparty_name AS supplierName, f.detail_json AS detailJson
-        FROM fiscal_tax_documents f JOIN finance_documents d ON ${valid}
+    db().prepare(`WITH ${SOURCE} SELECT f.document_id AS documentId, f.purpose, d.direction, d.counterparty_cnpj AS supplierCnpj, d.counterparty_name AS supplierName, f.detail_json AS detailJson
+        FROM fiscal_tax_documents f JOIN src d ON ${valid}
         WHERE f.owner_id=? AND f.company_cnpj=? AND f.issued_on BETWEEN ? AND ? AND f.status='ok' AND f.flow='entrada' AND d.company_cnpj=f.company_cnpj
-        ORDER BY f.issued_on, f.document_id`).bind(owner, companyCnpj, first, last),
+        ORDER BY f.issued_on, f.document_id`).bind(...src, owner, companyCnpj, first, last),
   ]);
   const rules = ruleRows.results as CreditRule[];
   const creditDocuments: CreditDocument[] = (creditRows.results as Array<{ documentId: string; purpose: string; direction: string; supplierCnpj: string; supplierName: string; detailJson: string }>).map(row => {

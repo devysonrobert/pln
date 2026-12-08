@@ -158,3 +158,12 @@
 .fiscal-vault-more>*:not(summary)+*{margin-top:12px}
 .vault-mobile-meta{display:none!important}
 @media (max-width:760px){.vault-mobile-meta{display:block!important}}
+.vault-sieg{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e0e5ec;border-radius:12px;background:#fff;font-size:.86rem;color:#3a4350}
+.vault-sieg>div{flex:1;min-width:0;display:grid;gap:3px}
+.vault-sieg p{margin:0;color:#6c788a;font-size:.8rem}
+.vault-sieg .button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vault-sieg.is-error{border-color:#efd2cc;color:#8a3b2d}
+.vault-sieg-error{color:#8a3b2d!important}
+.vault-sieg-ok{color:#24583a!important}
+.vault-sieg-consent{display:flex;gap:6px;align-items:flex-start;font-size:.8rem;color:#3a4350}
+@media (max-width:760px){.vault-sieg{flex-wrap:wrap}.vault-sieg .button{width:100%;justify-content:center}}

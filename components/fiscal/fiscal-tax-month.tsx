@@ -63,7 +63,7 @@ export default function FiscalTaxMonth({ company }: Props) {
   }, [cnpj, month, generation]);
 
   const header = <header className="tax-month-header">
-    <div><h2>Impostos do mês</h2><p>Débitos e créditos destacados nas NF-e importadas, dia a dia. Os saldos são estimativas para acompanhamento, não substituem a apuração do escritório.</p></div>
+    <div><h2>Impostos do mês</h2><p>Débitos e créditos destacados nas NF-e do Cofre, dia a dia. Os saldos são estimativas para acompanhamento, não substituem a apuração do escritório.</p></div>
     <div className="tax-month-controls">
       <button type="button" className="fiscal-icon-button" aria-label="Mês anterior" onClick={() => setMonth(value => shiftMonth(value, -1))}><ChevronLeft size={17}/></button>
       <label className="tax-month-picker"><span className="sr-only">Mês de referência</span><input type="month" value={month} min="2000-01" max="2100-12" onChange={event => { if (/^\d{4}-\d{2}$/.test(event.target.value)) setMonth(event.target.value); }}/></label>
@@ -78,7 +78,7 @@ export default function FiscalTaxMonth({ company }: Props) {
 
   const { data } = state;
   const monthName = monthLabel.format(new Date(`${data.month}-01T00:00:00Z`));
-  if (!data.coverage.documents) return <section className="tax-month">{header}<div className="fiscal-empty"><span><Receipt size={31} strokeWidth={1.3}/></span><h3>Nenhuma NF-e importada em {monthName}</h3><p>Importe os XMLs de saída e de entrada em Documentos. Sem notas, não há valor a mostrar; isso não significa imposto zero.</p></div></section>;
+  if (!data.coverage.documents) return <section className="tax-month">{header}<div className="fiscal-empty"><span><Receipt size={31} strokeWidth={1.3}/></span><h3>Nenhuma NF-e no Cofre em {monthName}</h3><p>Importe os XMLs de saída e de entrada no Cofre de Notas. Sem notas, não há valor a mostrar; isso não significa imposto zero.</p></div></section>;
   return <section className="tax-month">{header}<TaxMonthBody data={data} monthName={monthName} onCreditChanged={() => { silent.current = true; setGeneration(value => value + 1); }}/></section>;
 }
 
@@ -124,7 +124,7 @@ function TaxMonthBody({ data, monthName, onCreditChanged }: { data: TaxMonthResu
           <li><b>Estimativa:</b> saldo de ICMS e IPI = destacado nas saídas − destacado nas entradas. O crédito real depende da finalidade da compra (insumo, uso e consumo, ativo) e da escrituração; confira com o escritório.</li>
           <li><b>PIS/COFINS:</b> nas saídas mostramos o que a NF-e informa. O crédito não vem destacado na nota do fornecedor: ele é estimado pelo seu critério de insumos (veja a seção de crédito), e o que for ambíguo fica fora.</li>
           <li><b>IRPJ/CSLL:</b> no Lucro Real dependem do resultado contábil ajustado, que este painel não tem. Não são estimados.</li>
-          <li><b>Cobertura:</b> entram só as NF-e modelo 55 importadas em Documentos. Notas para consumidor (CPF), canceladas depois da importação e notas não importadas ficam fora. Entradas usam a data de emissão do fornecedor, não a data de entrada.</li>
+          <li><b>Cobertura:</b> entram as NF-e modelo 55 autorizadas do Cofre de Notas e as lançadas no financeiro, sem contar a mesma chave duas vezes. Canceladas, homologação, NFC-e, CT-e e NFS-e ficam fora desta conta. Entradas usam a data de emissão do fornecedor, não a data de entrada.</li>
           {monthNotes.length > 0 && <li><b>No mês:</b> {monthNotes.join(" e ")}, já incluídas nos totais pelo lado em que ocorreram.</li>}
         </ul>
       </div>
