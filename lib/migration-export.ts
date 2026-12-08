@@ -95,21 +95,35 @@ async function ownerHash(ownerId: string): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+const PHOTOS_PREFIX = "photos/";
+
+/** Prefixes scanned for the owner. Photos are listed once under "photos/" and filtered by product owner. */
 async function r2Prefixes(ownerId: string): Promise<string[]> {
   const companies = await db()
     .prepare("SELECT id FROM fiscal_companies WHERE owner_id = ?1 ORDER BY id")
     .bind(ownerId)
     .all<{ id: string }>()
     .catch(() => ({ results: [] as { id: string }[] }));
-  const products = await db()
-    .prepare("SELECT id FROM products WHERE owner_id = ?1 ORDER BY id")
-    .bind(ownerId)
-    .all<{ id: string }>();
   return [
-    ...products.results.map(row => `photos/${row.id}/`),
+    PHOTOS_PREFIX,
     ...companies.results.map(row => `fiscal-vault/${row.id}/`),
     `fiscal/cofre/distribuicao/hml/${await ownerHash(ownerId)}/`,
   ];
+}
+
+function photoProductId(key: string): string | null {
+  const parts = key.split("/");
+  return parts.length === 3 && parts[0] === "photos" && parts[1] && parts[2] ? parts[1] : null;
+}
+
+/** Product ids (from the given list) that belong to the owner. One query per page via json_each. */
+async function ownedProducts(ownerId: string, productIds: string[]): Promise<Set<string>> {
+  if (!productIds.length) return new Set();
+  const result = await db()
+    .prepare("SELECT id FROM products WHERE owner_id = ?1 AND id IN (SELECT value FROM json_each(?2))")
+    .bind(ownerId, JSON.stringify([...new Set(productIds)]))
+    .all<{ id: string }>();
+  return new Set(result.results.map(row => row.id));
 }
 
 export async function buildManifest(ownerId: string): Promise<MigrationManifest> {
@@ -159,8 +173,13 @@ async function assertOwnedPrefix(ownerId: string, prefix: string): Promise<void>
 
 export async function listR2(ownerId: string, prefix: string, cursor: string | undefined) {
   await assertOwnedPrefix(ownerId, prefix);
-  const listed = await bucket().list({ prefix, cursor, limit: R2_PAGE_SIZE});
-  const objects: R2Entry[] = listed.objects.map(object => ({
+  const listed = await bucket().list({ prefix, cursor, limit: R2_PAGE_SIZE });
+  let visible = listed.objects;
+  if (prefix === PHOTOS_PREFIX) {
+    const owned = await ownedProducts(ownerId, visible.map(object => photoProductId(object.key)).filter((id): id is string => !!id));
+    visible = visible.filter(object => { const id = photoProductId(object.key); return !!id && owned.has(id); });
+  }
+  const objects: R2Entry[] = visible.map(object => ({
     key: object.key,
     size: object.size,
     etag: object.etag,
@@ -171,10 +190,12 @@ export async function listR2(ownerId: string, prefix: string, cursor: string | u
 }
 
 export async function getR2Object(ownerId: string, key: string): Promise<Response> {
-  const prefixes = await r2Prefixes(ownerId);
-  if (key.includes("..") || !prefixes.some(prefix => key.startsWith(prefix))) {
-    throw new CatalogError("Arquivo fora do escopo do usuário.", 403);
-  }
+  if (key.includes("..")) throw new CatalogError("Arquivo fora do escopo do usuário.", 403);
+  const productId = photoProductId(key);
+  const allowed = productId
+    ? (await ownedProducts(ownerId, [productId])).has(productId)
+    : (await r2Prefixes(ownerId)).some(prefix => prefix !== PHOTOS_PREFIX && key.startsWith(prefix));
+  if (!allowed) throw new CatalogError("Arquivo fora do escopo do usuário.", 403);
   const object = await bucket().get(key);
   if (!object) throw new CatalogError("Arquivo não encontrado.", 404);
   const headers = new Headers({ "Content-Type": "application/octet-stream", "Content-Length": String(object.size), ETag: object.httpEtag });
