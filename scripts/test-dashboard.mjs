@@ -100,7 +100,7 @@ test("carteira concilia com o módulo Carteira e respeita filtros combinados", a
   await f.importCarteira([
     carteira(2),
     carteira(3, { ENTREGA: "10/02/2026", VALOR_SALDO: "100", SALDO: "10", PRODUTO: "B7000.S.PL0006", GRUPO: "B7000" }),
-    carteira(4, { CODIGO_EMPRESA: "012", GRUPO_ECONOMICO: "GRUPO BETA", NOME_REPRESENTANTE: "REP DOIS", ENTREGA: "05/03/2026", VALOR_SALDO: "250", SALDO: "25" }),
+    carteira(4, { CODIGO_EMPRESA: "012", GRUPO_ECONOMICO: "GRUPO BETA", NOME_REPRESENTANTE: "00253 - REP DOIS", ENTREGA: "05/03/2026", VALOR_SALDO: "250", SALDO: "25" }),
     carteira(5, { COLECAO: "SALDOS", ENTREGA: "05/03/2026", VALOR_SALDO: "999", SALDO: "99" }),
   ]);
   const o = await f.get({ section: "overview" });
@@ -126,7 +126,9 @@ test("carteira concilia com o módulo Carteira e respeita filtros combinados", a
   assert.equal(rows.total, 3); assert.equal(rows.totalCents, o.commercial.balanceCents); assert.equal(rows.rows[0].balanceCents, 25000, "maior saldo primeiro");
   const facets = await f.get({ section: "facets" });
   assert.deepEqual(facets.companies.map(c => c.value).sort(), ["12", "4"]);
-  assert.ok(facets.representatives.some(r => r.value === "REP DOIS"));
+  assert.ok(facets.representatives.some(r => r.value === "REP DOIS"), "código do representante sai da lista");
+  assert.ok(!facets.representatives.some(r => /^\d/.test(r.value)));
+  assert.equal((await f.get({ section: "overview", representative: "00253 - REP DOIS" })).commercial.balanceCents, 25000, "aceita o nome com código");
   const withAging = await f.get({ section: "overview", aging: "overdue" });
   assert.deepEqual(withAging.commercial.ignored, ["situação de vencimento"]);
 });
