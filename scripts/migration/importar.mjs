@@ -16,7 +16,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { strFromU8, unzipSync } from "fflate";
@@ -67,6 +67,38 @@ export function sqlLiteral(cell) {
   throw new Error("Valor desconhecido no pacote.");
 }
 
+/**
+ * Orders tables so that parents come before children. Each SQL file runs in its own D1 transaction,
+ * so PRAGMA defer_foreign_keys only covers references inside the same file. The schema is rebuilt
+ * from drizzle/*.sql in an in-memory SQLite to read the real foreign keys.
+ */
+export async function orderByForeignKeys(tables) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  const migrations = readdirSync(path.join(root, "drizzle")).filter(name => name.endsWith(".sql")).sort();
+  for (const name of migrations) db.exec(readFileSync(path.join(root, "drizzle", name), "utf8").replaceAll("--> statement-breakpoint", ""));
+  const names = new Set(tables.map(t => t.name));
+  const parents = new Map();
+  for (const table of tables) {
+    const rows = db.prepare(`SELECT DISTINCT "table" AS parent FROM pragma_foreign_key_list(?)`).all(table.name);
+    parents.set(table.name, rows.map(row => String(row.parent)).filter(parent => parent !== table.name && names.has(parent)));
+  }
+  db.close();
+  const ordered = [];
+  const state = new Map();
+  const visit = name => {
+    if (state.get(name) === "done") return;
+    if (state.get(name) === "visiting") throw new Error(`Ciclo de chaves estrangeiras envolvendo ${name}.`);
+    state.set(name, "visiting");
+    for (const parent of parents.get(name) ?? []) visit(parent);
+    state.set(name, "done");
+    ordered.push(name);
+  };
+  for (const table of tables) visit(table.name);
+  const byName = new Map(tables.map(t => [t.name, t]));
+  return ordered.map(name => byName.get(name));
+}
+
 /** Opens the package as a zip (small) or an extracted folder (any size). Returns a reader by entry name. */
 function openPackage(pacote) {
   if (statSync(pacote).isDirectory()) {
@@ -85,7 +117,7 @@ function openPackage(pacote) {
   return { kind: "zip", read: name => files[name], path: null };
 }
 
-function main() {
+async function main() {
   const options = args();
   const target = options.local ? ["--local", "--persist-to", ".wrangler/state"] : ["--remote"];
   const config = options.config ? ["--config", options.config] : [];
@@ -104,7 +136,7 @@ function main() {
 
   // 1. Validate tables against the manifest and build INSERT batches.
   const statements = [];
-  const tables = manifest.tables.filter(t => t.scope !== "skipped");
+  const tables = await orderByForeignKeys(manifest.tables.filter(t => t.scope !== "skipped"));
   for (const table of tables) {
     const file = pkg.read(`tabelas/${table.name}.json`);
     if (!file) throw new Error(`Pacote sem a tabela ${table.name}.`);
@@ -180,5 +212,5 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(); } catch (error) { console.error(`ERRO: ${error instanceof Error ? error.message : error}`); process.exit(2); }
+  main().catch(error => { console.error(`ERRO: ${error instanceof Error ? error.message : error}`); process.exit(2); });
 }
