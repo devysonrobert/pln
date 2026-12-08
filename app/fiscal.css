@@ -307,3 +307,4 @@
 .fiscal-distribution-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fiscal-distribution button{min-height:44px;max-width:100%;white-space:normal}
 .fiscal-distribution ul{padding-inline-start:20px}
+.fiscal-tabs .fiscal-tab-secondary{color:#8590a0;font-size:.86rem}
