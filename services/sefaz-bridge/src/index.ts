@@ -5,6 +5,9 @@ import { onRequest } from "firebase-functions/v2/https";
 import { FirestoreReplayStore } from "./replay-store";
 import { createSefazTransport } from "./transport";
 import { processBridgeEnvelope } from "./core";
+import { DFE_MAX_REQUEST, DfeRequestRejected, processDfeRequest } from "./dfe";
+import { FirestoreDfeStore } from "./dfe-store";
+import { createDfeTransport } from "./dfe-transport";
 import { SefazProtocolError } from "../../../lib/fiscal-sefaz-protocol";
 
 const bridgeKey = defineSecret("PLN_FISCAL_BRIDGE_KEY_V1");
@@ -21,6 +24,20 @@ export const sefazHomologationStatus = onRequest({
   if (!request.rawBody || request.rawBody.length > MAX_REQUEST) { response.status(413).json({ error: "Requisição excede o limite." }); return; }
   const key = bridgeKey.value();
   if (!key || !/^[A-Za-z0-9+/]{43}=$/.test(key) || Buffer.from(key, "base64").length !== 32 || Buffer.from(key, "base64").toString("base64") !== key) { response.status(503).json({ error: "Serviço fiscal não configurado." }); return; }
+  if (request.path === "/cofre-dfe") {
+    // Distribuição DF-e (NT 2014.002), homologation only in this version. Same secret, separate HKDF domain.
+    if (request.rawBody.length > DFE_MAX_REQUEST) { response.status(413).json({ error: "Requisição excede o limite." }); return; }
+    try {
+      if (!getApps().length) initializeApp();
+      const raw = new TextDecoder("utf-8", { fatal: true }).decode(request.rawBody);
+      const signed = await processDfeRequest(raw, request.get("x-pln-time") ?? "", request.get("x-pln-proof") ?? "", key, { store: new FirestoreDfeStore(getFirestore()), transport: createDfeTransport() });
+      response.set({ "X-PLN-Time": signed.time, "X-PLN-Proof": signed.proof }).type("application/json").status(200).send(signed.body);
+    } catch (error) {
+      const status = error instanceof DfeRequestRejected ? error.status : 503;
+      response.status(status).json({ error: status === 503 ? "Não foi possível concluir a consulta de documentos." : "Requisição não autorizada ou inválida." });
+    }
+    return;
+  }
   try {
     if (!getApps().length) initializeApp();
     const raw = new TextDecoder("utf-8", { fatal: true }).decode(request.rawBody);

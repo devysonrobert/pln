@@ -45,3 +45,16 @@ export async function verifyCofreRelay(master: string, body: string, time: strin
       !/^[a-zA-Z0-9+/]{43}=$/.test(signature)) return false;
   return crypto.subtle.verify("HMAC", await relayMacKey(master), decode(signature), proofInput(body,time));
 }
+
+/** DF-e v2: the envelope key is domain-separated from status and from the legacy distribution contract. */
+export const DFE_OPERATION = "cofre_dfe_v2";
+export async function sealDfeRequest(context: SefazBridgeContext, requestId: string, secret: SefazBridgeSecret, master: string, now = Date.now()) {
+  const derived = await derive(master, DFE_OPERATION + ":" + context.environment);
+  try { return JSON.stringify(await sealSefazRequest(context, requestId, secret, b64(derived), now)); }
+  finally { derived.fill(0); }
+}
+/** Same derivation for the bridge side, which opens the envelope with openSefazRequest. */
+export async function dfeEnvelopeKey(master: string, environment: string) {
+  const derived = await derive(master, DFE_OPERATION + ":" + environment);
+  try { return b64(derived); } finally { derived.fill(0); }
+}

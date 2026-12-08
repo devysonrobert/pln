@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs",
     "gcp-build": "",
     "check": "tsc --noEmit",
-    "test": "node --test tests/bridge.test.mjs"
+    "test": "node --test tests/bridge.test.mjs tests/dfe.test.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.5.1",
