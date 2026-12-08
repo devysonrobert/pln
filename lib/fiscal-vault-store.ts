@@ -27,8 +27,6 @@ export function issuedDay(issuedAt: string): string {
   return value;
 }
 
-type Prepared = { name: string; xml: string; sha: string; parsed: VaultDocument | VaultEvent };
-
 /**
  * Stores fiscal XMLs for one company. Idempotent: the same document (type + key) is kept once per company;
  * the XML object is content-addressed, so a retry rewrites the same R2 key. Each file is one D1 batch.
@@ -36,53 +34,71 @@ type Prepared = { name: string; xml: string; sha: string; parsed: VaultDocument 
 export async function ingestVaultXmls(owner: string, actor: string, companyId: string, files: { name: string; xml: string }[], source: VaultSource): Promise<VaultIngestSummary> {
   if (!files.length) throw new CatalogError("Envie ao menos um XML.");
   if (files.length > MAX_FILES) throw new CatalogError(`Envie no máximo ${MAX_FILES} XMLs por vez.`);
-  const company = await vaultCompany(owner, companyId), ownerHash = await sha256(owner), now = new Date().toISOString(), runId = crypto.randomUUID();
+  const company = await vaultCompany(owner, companyId), runId = await startVaultRun(owner, actor, company.cnpj, source, files.length);
   const summary: VaultIngestSummary = { runId, received: files.length, stored: 0, duplicates: 0, events: 0, rejected: [] };
+  await storeVaultFiles(owner, actor, company.cnpj, files.map(file => ({ ...file, parsed: safeParse(file) })), source, summary);
+  await finishVaultRun(owner, runId, summary);
+  return summary;
+}
+
+export async function startVaultRun(owner: string, actor: string, scope: string, source: VaultSource, received: number): Promise<string> {
+  const runId = crypto.randomUUID();
   await db().prepare("INSERT INTO fiscal_vault_runs (owner_id,id,company_cnpj,source,started_at,state,received,created_by) VALUES (?,?,?,?,?,'running',?,?)")
-    .bind(owner, runId, company.cnpj, source, now, files.length, actor).run();
+    .bind(owner, runId, scope, source, new Date().toISOString(), received, actor).run();
+  return runId;
+}
+export async function finishVaultRun(owner: string, runId: string, summary: VaultIngestSummary, failure?: string): Promise<void> {
+  const state = failure ? "error" : summary.rejected.length === 0 ? "ok" : summary.stored + summary.duplicates + summary.events > 0 ? "partial" : "error";
+  const message = failure ?? summary.rejected.slice(0, 3).map(r => r.name + ": " + r.reason).join(" | ");
+  await db().prepare("UPDATE fiscal_vault_runs SET finished_at=?, state=?, received=?, stored=?, duplicates=?, rejected=?, message=? WHERE owner_id=? AND id=?")
+    .bind(new Date().toISOString(), state, summary.received, summary.stored + summary.events, summary.duplicates, summary.rejected.length, message.slice(0, 500), owner, runId).run();
+}
+
+export type ParsedFile = { name: string; xml: string; parsed: VaultDocument | VaultEvent | VaultParseError };
+export function safeParse(file: { name: string; xml: string }): ParsedFile["parsed"] {
+  try { return parseVaultXml(file.xml); } catch (error) { return error instanceof VaultParseError ? error : new VaultParseError("READ", "XML não pôde ser lido."); }
+}
+
+/** Stores already parsed files for one company CNPJ, adding to the summary. One D1 batch per file. */
+export async function storeVaultFiles(owner: string, actor: string, companyCnpj: string, files: ParsedFile[], source: VaultSource, summary: VaultIngestSummary): Promise<void> {
+  const ownerHash = await sha256(owner), now = new Date().toISOString();
   for (const file of files) {
-    let prepared: Prepared;
-    try { prepared = { name: file.name, xml: file.xml, sha: await sha256(file.xml), parsed: parseVaultXml(file.xml) }; }
-    catch (error) { summary.rejected.push({ name: file.name, reason: error instanceof VaultParseError ? error.message : "XML não pôde ser lido." }); continue; }
-    const objectKey = `fiscal/cofre/xml/${ownerHash}/${prepared.sha}.xml`;
+    if (file.parsed instanceof VaultParseError) { summary.rejected.push({ name: file.name, reason: file.parsed.message }); continue; }
+    const sha = await sha256(file.xml), objectKey = `fiscal/cofre/xml/${ownerHash}/${sha}.xml`;
     try {
-      if (prepared.parsed.kind === "event") {
-        const event = prepared.parsed;
-        await bucket().put(objectKey, prepared.xml, { httpMetadata: { contentType: "application/xml; charset=utf-8" } });
+      if (file.parsed.kind === "event") {
+        const event = file.parsed;
+        await bucket().put(objectKey, file.xml, { httpMetadata: { contentType: "application/xml; charset=utf-8" } });
         const statements = [db().prepare("INSERT INTO fiscal_vault_events (owner_id,doc_type,doc_key,event_type,protocol,event_at,source,object_key,xml_sha256,created_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING")
-          .bind(owner, event.type, event.key, event.eventType, event.protocol, event.eventAt, source, objectKey, prepared.sha, now)];
+          .bind(owner, event.type, event.key, event.eventType, event.protocol, event.eventAt, source, objectKey, sha, now)];
         if (CANCEL_EVENTS.has(event.eventType)) statements.push(db().prepare(`UPDATE fiscal_vault_documents SET status='cancelled', cancelled_at=?, updated_at=? WHERE owner_id=? AND doc_key=? AND status<>'cancelled' AND doc_type IN (${event.type === "nfe" ? "'nfe','nfce'" : "'cte'"})`)
           .bind(event.eventAt, now, owner, event.key));
         const [inserted] = await db().batch(statements);
         if (inserted.meta.changes) summary.events++; else summary.duplicates++;
         continue;
       }
-      const doc = prepared.parsed, flow = vaultFlow(company.cnpj, doc);
+      const doc = file.parsed, flow = vaultFlow(companyCnpj, doc);
       if (flow === "terceiro") { summary.rejected.push({ name: file.name, reason: "A nota não tem esta empresa como emitente, destinatária ou tomadora." }); continue; }
       const issuedOn = issuedDay(doc.issuedAt);
-      await bucket().put(objectKey, prepared.xml, { httpMetadata: { contentType: "application/xml; charset=utf-8" } });
+      await bucket().put(objectKey, file.xml, { httpMetadata: { contentType: "application/xml; charset=utf-8" } });
       const eventType = doc.type === "cte" ? "cte" : "nfe";
       const [inserted] = await db().batch([
         db().prepare(`INSERT INTO fiscal_vault_documents (owner_id,id,company_cnpj,doc_type,doc_key,number,series,issued_at,issued_on,environment,flow,issuer_doc,issuer_name,recipient_doc,recipient_name,taker_doc,taker_name,total_cents,operation_type,status,cancelled_at,source,object_key,xml_sha256,xml_bytes,created_by,created_at,updated_at)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner_id,company_cnpj,doc_type,doc_key) DO NOTHING`).bind(
-          owner, crypto.randomUUID(), company.cnpj, doc.type, doc.key, doc.number, doc.series, doc.issuedAt, issuedOn, doc.environment, flow,
+          owner, crypto.randomUUID(), companyCnpj, doc.type, doc.key, doc.number, doc.series, doc.issuedAt, issuedOn, doc.environment, flow,
           doc.issuer.doc, doc.issuer.name, doc.recipient?.doc ?? "", doc.recipient?.name ?? "", doc.taker?.doc ?? "", doc.taker?.name ?? "",
-          doc.totalCents, doc.operationType, doc.cancelled ? "cancelled" : "authorized", doc.cancelled ? doc.issuedAt : null, source, objectKey, prepared.sha,
-          new TextEncoder().encode(prepared.xml).byteLength, actor, now, now),
+          doc.totalCents, doc.operationType, doc.cancelled ? "cancelled" : "authorized", doc.cancelled ? doc.issuedAt : null, source, objectKey, sha,
+          new TextEncoder().encode(file.xml).byteLength, actor, now, now),
         // A cancellation that arrived before the document is applied now.
         db().prepare(`UPDATE fiscal_vault_documents SET status='cancelled', cancelled_at=(SELECT MIN(e.event_at) FROM fiscal_vault_events e WHERE e.owner_id=fiscal_vault_documents.owner_id AND e.doc_type=? AND e.doc_key=fiscal_vault_documents.doc_key AND e.event_type IN ('110111','110112')), updated_at=?
           WHERE owner_id=? AND company_cnpj=? AND doc_type=? AND doc_key=? AND status='authorized' AND EXISTS (SELECT 1 FROM fiscal_vault_events e WHERE e.owner_id=? AND e.doc_type=? AND e.doc_key=? AND e.event_type IN ('110111','110112'))`)
-          .bind(eventType, now, owner, company.cnpj, doc.type, doc.key, owner, eventType, doc.key),
+          .bind(eventType, now, owner, companyCnpj, doc.type, doc.key, owner, eventType, doc.key),
       ]);
       if (inserted.meta.changes) summary.stored++; else summary.duplicates++;
     } catch (error) {
       summary.rejected.push({ name: file.name, reason: error instanceof VaultParseError ? error.message : "Falha ao guardar este XML. Envie de novo." });
     }
   }
-  const state = summary.rejected.length === 0 ? "ok" : summary.stored + summary.duplicates + summary.events > 0 ? "partial" : "error";
-  await db().prepare("UPDATE fiscal_vault_runs SET finished_at=?, state=?, stored=?, duplicates=?, rejected=?, message=? WHERE owner_id=? AND id=?")
-    .bind(new Date().toISOString(), state, summary.stored + summary.events, summary.duplicates, summary.rejected.length, summary.rejected.slice(0, 3).map(r => r.name + ": " + r.reason).join(" | ").slice(0, 500), owner, runId).run();
-  return summary;
 }
 
 /** Validates the query string filters; every value is bound, never interpolated. */
