@@ -535,3 +535,31 @@
 .sales-saved-conditions > summary > span { float: right; color: #929ca8; font-size: 10px; max-width: 45%; overflow-wrap: anywhere; }
 .sales-saved-conditions > .sales-form-grid { padding-top: 19px; }
 @media(max-width:520px) { .sales-saved-conditions > summary > span { display: none; } }
+.sales-customer-linked { color: var(--success, #2f6b4f); font-weight: 600; }
+@media (max-width: 640px) {
+  .sales-doc-table { min-width: 0; }
+  .sales-doc-table thead { display: none; }
+  .sales-doc-table tbody, .sales-doc-table tr { display: block; }
+  .sales-doc-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "doc open" "customer value" "status date"; gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid #edf0f3; }
+  .sales-doc-table tbody tr:last-child { border-bottom: 0; }
+  .sales-doc-table td, .sales-doc-table td:first-child, .sales-doc-table td:last-child { display: block; padding: 0; border: 0; min-width: 0; }
+  .sales-doc-table .sales-col-doc { grid-area: doc; }
+  .sales-doc-table .sales-col-open { grid-area: open; align-self: start; justify-self: end; }
+  .sales-doc-table .sales-col-customer { grid-area: customer; color: var(--muted); }
+  .sales-doc-table .sales-col-value { grid-area: value; text-align: right; }
+  .sales-doc-table .sales-col-status { grid-area: status; }
+  .sales-doc-table .sales-col-date { grid-area: date; text-align: right; color: var(--muted); }
+  .sales-doc-table .sales-col-date::before { content: attr(data-label) " · "; }
+}
+@media (max-width: 640px) {
+  .sales-customer-table { min-width: 0; }
+  .sales-customer-table thead { display: none; }
+  .sales-customer-table tbody, .sales-customer-table tr { display: block; }
+  .sales-customer-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "contact contact" "terms actions"; gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid #edf0f3; }
+  .sales-customer-table tbody tr:last-child { border-bottom: 0; }
+  .sales-customer-table td, .sales-customer-table td:first-child, .sales-customer-table td:last-child { display: block; padding: 0; border: 0; min-width: 0; }
+  .sales-customer-table td:nth-child(1) { grid-area: name; }
+  .sales-customer-table td:nth-child(2) { grid-area: contact; padding-left: 46px; }
+  .sales-customer-table td:nth-child(3) { grid-area: terms; align-self: center; padding-left: 46px; color: var(--muted); }
+  .sales-customer-table td:nth-child(4) { grid-area: actions; }
+}
