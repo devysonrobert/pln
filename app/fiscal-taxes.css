@@ -1,0 +1,63 @@
+.tax-month{display:grid;gap:20px;min-width:0}
+.tax-month-header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.tax-month-header h2{font-size:1.4rem;letter-spacing:-.035em;font-weight:600;margin:0 0 7px}
+.tax-month-header p{margin:0;color:#6c798d;font-size:.9rem;line-height:1.6;max-width:640px}
+.tax-month-controls{display:flex;align-items:center;gap:6px}
+.tax-month-picker input{min-height:40px;border:1px solid #d9e0e9;border-radius:8px;background:#fff;color:#303a48;font:inherit;font-size:.88rem;padding:0 10px;text-transform:capitalize}
+.tax-month-picker:focus-within{outline:2px solid #bc8a34;outline-offset:2px;border-radius:8px}
+.tax-month-picker input:focus{outline:0}
+.tax-month-controls .button{margin-left:6px}
+.tax-month-source{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.82rem;color:#738095;font-variant-numeric:tabular-nums}
+.tax-month-source span{display:inline-flex;align-items:center;gap:5px}
+.tax-month-source strong{color:#303a48;font-weight:600}
+.tax-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tax-card{display:flex;flex-direction:column;background:#fff;border:1px solid #e0e5ec;border-radius:12px;padding:18px 18px 16px;min-width:0}
+.tax-card>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.tax-card h3{margin:0;font-size:.82rem;letter-spacing:.08em;font-weight:600;color:#303a48}
+.tax-tag{font-size:.68rem;border:1px solid var(--accent-line,#e6d2a8);background:var(--accent-soft,#faf4e6);color:var(--accent-ink,#89601c);border-radius:5px;padding:3px 7px}
+.tax-card dl{display:grid;gap:10px;margin:0;flex:1}
+.tax-card dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tax-card dt{font-size:.78rem;color:#768295}
+.tax-card dd{margin:0;font-size:.95rem;font-variant-numeric:tabular-nums;color:#252a32;text-align:right}
+.tax-muted{font-size:.76rem;color:#99a3b2}
+.tax-card>footer{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid #edf0f4}
+.tax-card>footer span{font-size:.78rem;color:#6c788a}
+.tax-card>footer strong{font-size:1.12rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tax-card .is-credit,.tax-table .is-credit{color:#3d7a5a}
+.tax-extra{margin:10px 0 0;font-size:.74rem;color:#8590a0;line-height:1.5}
+.tax-days{display:grid;gap:10px}
+.tax-days>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.tax-days h3,.tax-issues h3{margin:0;font-size:1rem;font-weight:600;letter-spacing:-.02em}
+.tax-days>header p{margin:0;font-size:.78rem;color:#8590a0}
+.tax-table-wrap{overflow-x:auto;background:#fff;border:1px solid #e0e5ec;border-radius:12px}
+.tax-table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+.tax-table th,.tax-table td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #eef1f5}
+.tax-table thead th{font-weight:500;color:#768295;font-size:.74rem;background:#fafbfc}
+.tax-table thead th.group{text-align:center;color:#4f5b6c;letter-spacing:.06em;text-transform:uppercase;font-size:.68rem}
+.tax-table thead th small{display:block;font-size:.66rem;color:var(--accent-ink,#89601c);font-weight:400}
+.tax-table tbody th{text-align:left;font-weight:500;color:#394252;text-transform:capitalize}
+.tax-table tbody tr:last-child>*{border-bottom:0}
+.tax-table tbody tr:hover{background:#fbfbfc}
+.tax-issues{background:#fff;border:1px solid #edcec7;border-radius:12px;padding:16px 18px}
+.tax-issues ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:.8rem;color:#5c6676}
+.tax-issues li{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tax-issues code{font-size:.72rem;color:#a45143}
+.tax-notes{display:flex;gap:12px;border:1px solid #e2e6ed;border-radius:12px;background:#fafbfc;padding:18px 20px;color:#5f6b7d}
+.tax-notes>svg{flex-shrink:0;margin-top:2px;color:#957134}
+.tax-notes strong{font-size:.88rem;font-weight:500;color:#303a48}
+.tax-notes ul{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:.8rem;line-height:1.6}
+@media(max-width:1100px){.tax-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .tax-month-controls{width:100%}
+  .tax-month-picker{flex:1}.tax-month-picker input{width:100%;font-size:16px}
+  .tax-cards{grid-template-columns:1fr;gap:10px}
+  .tax-table-wrap{background:transparent;border:0;overflow:visible}
+  .tax-table thead{display:none}
+  .tax-table,.tax-table tbody{display:block}
+  .tax-table tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;background:#fff;border:1px solid #e0e5ec;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .tax-table tbody th{grid-column:1/-1;padding:0 0 6px;border-bottom:1px solid #eef1f5;margin-bottom:4px}
+  .tax-table td{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border:0;font-size:.8rem}
+  .tax-table td::before{content:attr(data-label);color:#8590a0;font-size:.72rem}
+  .tax-table td:last-child{grid-column:1/-1;border-top:1px solid #eef1f5;padding-top:8px;margin-top:4px;font-weight:600}
+  .tax-notes{padding:16px}
+}

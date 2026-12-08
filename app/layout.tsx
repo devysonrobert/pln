@@ -7,6 +7,7 @@ import "./receivables.css";
 import "./finance.css";
 import "./fiscal.css";
 import "./fiscal-billing.css";
+import "./fiscal-taxes.css";
 import "./colors.css";
 import "./catalog-editorial.css";
 import "./catalog-controls.css";
