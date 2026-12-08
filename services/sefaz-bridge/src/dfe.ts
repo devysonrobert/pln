@@ -11,9 +11,10 @@ export const DFE_MAX_REQUEST = 256 * 1024;
 /** gunzip output per docZip: one NF-e XML is capped at 1 MiB by the NF-e layout rules used in the ERP importer. */
 const MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
 
+export type DfeTarget = "homologation" | "production";
 export type DfeBridgeResult = {
   operation: typeof DFE_OPERATION;
-  environment: "homologation";
+  environment: DfeTarget;
   outcome: "completed" | "cooldown" | "duplicate" | "certificate_error" | "transport_error" | "storage_error";
   message: string;
   status: string | null;
@@ -26,12 +27,21 @@ export type DfeBridgeResult = {
 };
 export interface DfeDependencies {
   store: DfeStore;
-  transport: (material: TlsMaterial, soap: string) => Promise<string>;
+  transport: (material: TlsMaterial, soap: string, environment: DfeTarget) => Promise<string>;
   extract?: typeof extractFiscalTlsMaterial;
   now?: () => number;
+  /** Receives only a fixed error code (never XML, PFX, password or envelope), for the operational log. */
+  report?: (code: string) => void;
 }
 export class DfeRequestRejected extends Error { constructor(readonly status: 400 | 401) { super("DFE_REQUEST_REJECTED"); } }
 
+/** Only fixed codes leave this module: an error code property of our own errors, or a Node system code. */
+function errorCode(error: unknown): string {
+  const code = error && typeof error === "object" && "code" in error ? (error as { code: unknown }).code : undefined;
+  const detail = error && typeof error === "object" && "detail" in error ? (error as { detail: unknown }).detail : "";
+  const base = typeof code === "string" && /^[A-Z0-9_]{2,64}$/.test(code) ? code : "UNKNOWN";
+  return typeof detail === "string" && /^[A-Z0-9_]{2,64}$/.test(detail) ? base + ":" + detail : base;
+}
 const gunzip = async (base64: string) => {
   const bytes = gunzipSync(Buffer.from(base64, "base64"), { maxOutputLength: MAX_DOCUMENT_BYTES });
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -49,20 +59,24 @@ export async function processDfeRequest(rawBody: string, time: string, proof: st
   try { parsed = JSON.parse(rawBody); } catch { throw new DfeRequestRejected(400); }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new DfeRequestRejected(400);
   const input = parsed as Record<string, unknown>;
-  if (Object.keys(input).sort().join(",") !== "envelope,lastNsu,operation" || input.operation !== DFE_OPERATION || typeof input.envelope !== "string" || typeof input.lastNsu !== "string" || !/^\d{15}$/.test(input.lastNsu)) throw new DfeRequestRejected(400);
+  // The target environment is part of the HMAC-signed body and selects the envelope key; older Workers omit it (homologation).
+  const keys = Object.keys(input).sort().join(",");
+  if ((keys !== "envelope,lastNsu,operation" && keys !== "envelope,environment,lastNsu,operation") || input.operation !== DFE_OPERATION || typeof input.envelope !== "string" || typeof input.lastNsu !== "string" || !/^\d{15}$/.test(input.lastNsu)) throw new DfeRequestRejected(400);
+  const target: DfeTarget = input.environment === undefined ? "homologation" : input.environment === "homologation" || input.environment === "production" ? input.environment : (() => { throw new DfeRequestRejected(400); })();
   const lastNsu = normalizeNsu(input.lastNsu);
   let opened: Awaited<ReturnType<typeof openSefazRequest>>;
-  try { opened = await openSefazRequest(JSON.parse(input.envelope), await dfeEnvelopeKey(master, "homologation"), start); }
+  try { opened = await openSefazRequest(JSON.parse(input.envelope), await dfeEnvelopeKey(master, target), start); }
   catch { throw new DfeRequestRejected(401); }
   const { envelope, secret } = opened;
   let pfx: Buffer | undefined, material: Awaited<ReturnType<typeof extractFiscalTlsMaterial>> | undefined;
-  const base = (outcome: DfeBridgeResult["outcome"], message: string, nextAt: number): DfeBridgeResult => ({ operation: DFE_OPERATION, environment: "homologation", outcome, message, status: null, reason: null, lastNsu: null, maxNsu: null, state: null, nextAllowedAt: nextAt, documents: [] });
+  const base = (outcome: DfeBridgeResult["outcome"], message: string, nextAt: number): DfeBridgeResult => ({ operation: DFE_OPERATION, environment: target, outcome, message, status: null, reason: null, lastNsu: null, maxNsu: null, state: null, nextAllowedAt: nextAt, documents: [] });
   const sign = async (result: DfeBridgeResult) => { const body = JSON.stringify(result), stamp = String(now()); return { body, time: stamp, proof: await signCofreRelay(master, body, stamp) }; };
   try {
+    // The sealed context keeps the fixed status-service shape; the target comes from the signed body (see fiscal-cofre-relay).
     if (envelope.context.environment !== "homologation") throw new DfeRequestRejected(400);
     const digest = createHmac("sha256", Buffer.from(master, "base64")).update(JSON.stringify([envelope.requestId, envelope.context.companyCnpj, envelope.context.certificateFingerprint, lastNsu])).digest("hex");
     let claim;
-    try { claim = await dependencies.store.claim({ siteId: envelope.context.siteId, ownerScope: envelope.context.ownerScope, cnpj: envelope.context.companyCnpj, environment: "homologation", requestId: envelope.requestId, digest }, start); }
+    try { claim = await dependencies.store.claim({ siteId: envelope.context.siteId, ownerScope: envelope.context.ownerScope, cnpj: envelope.context.companyCnpj, environment: target, requestId: envelope.requestId, digest }, start); }
     catch { return sign(base("storage_error", "Não foi possível reservar a consulta com segurança. Nada foi enviado à SEFAZ.", start)); }
     if (claim.kind === "conflict") throw new DfeRequestRejected(400);
     if (claim.kind === "cooldown") return sign(base("cooldown", "A SEFAZ exige aguardar antes de consultar este CNPJ de novo (NT 2014.002).", claim.nextAllowedAt));
@@ -75,9 +89,13 @@ export async function processDfeRequest(rawBody: string, time: string, proof: st
       if (!valid) result = base("certificate_error", "O certificado não corresponde ao CNPJ vinculado ou está fora da validade. Nada foi enviado à SEFAZ.", start);
       else {
         try {
-          const soap = await dependencies.transport(material, buildDistNsuRequest({ environment: "homologation", authorUf: "35", cnpj: envelope.context.companyCnpj, lastNsu }));
-          const response = await parseDistResponse(soap, gunzip);
-          if (response.environment !== "homologation") throw new Error("ENVIRONMENT_MISMATCH");
+          let soap: string;
+          try { soap = await dependencies.transport(material, buildDistNsuRequest({ environment: target, authorUf: "35", cnpj: envelope.context.companyCnpj, lastNsu }), target); }
+          catch (error) { dependencies.report?.("transport:" + errorCode(error)); throw error; }
+          let response: Awaited<ReturnType<typeof parseDistResponse>>;
+          try { response = await parseDistResponse(soap, gunzip); }
+          catch (error) { dependencies.report?.("response:" + errorCode(error)); throw error; }
+          if (response.environment !== target) { dependencies.report?.("response:ENVIRONMENT_MISMATCH"); throw new Error("ENVIRONMENT_MISMATCH"); }
           result = { ...base("completed", response.reason, nextAllowedAt(response, now())), status: response.status, reason: response.reason, lastNsu: response.lastNsu || null, maxNsu: response.maxNsu || null, state: response.state, documents: response.documents };
         } catch {
           // Outcome unknown: keep the CNPJ locked for the whole NT idle window to avoid cStat 656.
