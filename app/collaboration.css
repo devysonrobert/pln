@@ -52,3 +52,6 @@
 /* Keep the last row of any screen (pagination, footer) clear of the floating chat button. */
 .app-shell .content{padding-bottom:88px}
 @media(max-width:760px){.pln-chat-trigger{padding:13px;gap:0}.pln-chat-trigger span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+/* Desktop: botão do chat compacto para não cobrir ações do conteúdo; o rótulo abre ao passar o mouse ou focar. */
+@media(min-width:761px){.pln-chat-trigger{padding:13px;gap:0}.pln-chat-trigger span{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .18s ease,margin .18s ease}.pln-chat-trigger:hover span,.pln-chat-trigger:focus-visible span{max-width:140px;margin-left:9px}}
+@media(prefers-reduced-motion:reduce){.pln-chat-trigger span{transition:none}}
