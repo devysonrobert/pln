@@ -83,6 +83,14 @@ O certificado A1 está cifrado com `PLN_FISCAL_VAULT_KEY_V1`, um segredo do Site
 2. Passar a usar o endereço novo.
 3. O Sites fica publicado e intacto por pelo menos 2 semanas. Para voltar, basta usar o endereço antigo; nada é apagado lá.
 
+## Base de código
+
+A `main` parte da **v35** publicada no Sites (v34 + `/migracao`), não da v33. Comparada à v33, a v35 traz o acervo público de fotos (`/api/acervo-publico/photos/<id>`, protegido pela chave `PLN_PUBLIC_ACERVO_READ_KEY`) e um snapshot fiscal mais novo. O ajuste "A Receber vazio" que existia só na cópia de trabalho da v33 não está na v35.
+
+## Acervo público
+
+A rota `/api/acervo-publico/photos/<uuid>` não usa login de usuário: o Worker a deixa passar sem JWT (só esse formato exato de caminho) e ela exige a chave própria. Para funcionar atrás do Access é preciso uma regra **Bypass** (ou service token) no Access só para `/api/acervo-publico/*`, além dos segredos `PLN_PUBLIC_ACERVO_OWNER_ID` e `PLN_PUBLIC_ACERVO_READ_KEY`. Sem isso, a galeria externa recebe a tela de login.
+
 ## Fora desta versão
 
 - `/mcp` (app do PLN dentro do ChatGPT) responde 404 atrás do Access. Religar depois com service token, se for usado.
