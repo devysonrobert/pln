@@ -23,6 +23,7 @@ const bundle = path.join(temporary, "bridge.cjs");
 await build({ stdin: { contents: [
   `export * from ${JSON.stringify(path.join(root, "services/sefaz-bridge/src/dfe.ts"))};`,
   `export * from ${JSON.stringify(path.join(root, "services/sefaz-bridge/src/dfe-store.ts"))};`,
+  `export * from ${JSON.stringify(path.join(root, "lib/fiscal-cofre-relay.ts"))};`,
 ].join("\n"), resolveDir: root, loader: "ts" }, bundle: true, platform: "node", target: "node22", format: "cjs", outfile: bundle, logLevel: "silent" });
 const bridge = native(bundle);
 fs.rmSync(temporary, { recursive: true, force: true });
@@ -72,7 +73,7 @@ function fixture({ sefaz = [batch], bridgeFetch } = {}) {
     transport: async () => { opts.sefazCalls++; const r = sefaz.shift(); if (r instanceof Error) throw r; return r; } };
   async function fakeFetch(url, init) {
     opts.bridgeCalls++;
-    if (bridgeFetch) return bridgeFetch(url, init);
+    if (bridgeFetch) { const r = await bridgeFetch(url, init, master); if (r) return r; }
     assert.equal(url, bridgeUrl + "/cofre-dfe"); assert.equal(init.redirect, "manual");
     const out = await bridge.processDfeRequest(init.body, init.headers["X-PLN-Time"], init.headers["X-PLN-Proof"], master, deps);
     return new Response(out.body, { status: 200, headers: { "content-type": "application/json", "x-pln-time": out.time, "x-pln-proof": out.proof } });
@@ -103,6 +104,12 @@ function fixture({ sefaz = [batch], bridgeFetch } = {}) {
   }
   const auth = load(path.join(root, "lib/catalog-auth.ts"));
   const routes = load(path.join(root, "app/api/fiscal/cofre/dfe/route.ts"));
+  const cienciaRoutes = load(path.join(root, "app/api/fiscal/cofre/ciencia/route.ts"));
+  async function ciencia(body, who = owner) {
+    const headers = { origin, "content-type": "application/json" }; if (who) headers["oai-authenticated-user-id"] = who;
+    const r = await cienciaRoutes.POST(new Request(origin + "/api/fiscal/cofre/ciencia", { method: "POST", headers, body: JSON.stringify(body) }));
+    return { status: r.status, data: await r.json() };
+  }
   async function http(method = "GET", body, who = owner, site = origin, query = "") {
     const headers = { origin: site, "content-type": "application/json" }; if (who) headers["oai-authenticated-user-id"] = who;
     const r = await routes[method](new Request(origin + "/api/fiscal/cofre/dfe" + (method === "GET" ? "?companyId=" + companyId + query : ""), { method, headers, body: body ? JSON.stringify(body) : undefined }));
@@ -110,7 +117,7 @@ function fixture({ sefaz = [batch], bridgeFetch } = {}) {
   }
   const run = (requestId = randomUUID()) => http("POST", { companyId, requestId, consent: CONSENT });
   const runProduction = (requestId = randomUUID()) => http("POST", { companyId, requestId, consent: PRODUCTION_CONSENT, environment: "production" });
-  return { http, run, runProduction, sql, objects, opts, advance: ms => { time += ms; } };
+  return { http, run, runProduction, ciencia, sql, objects, opts, advance: ms => { time += ms; } };
 }
 
 test("login, origem e consentimento precedem o A1 e a ponte", async () => {
@@ -189,4 +196,42 @@ test("produção: consentimento próprio, posição separada e NF-e completa cop
   const homologation = (await f.http()).data;
   assert.equal(homologation.status.documents, 0); assert.equal(homologation.status.lastNsu, "000000000000000"); assert.equal(homologation.status.ready, true);
   assert.equal((await f.http("GET", null, owner, origin, "&environment=prod")).status, 400);
+});
+
+test("ciência: só resumos autorizados sem XML completo, reserva antes da ponte, 135/573 registradas, incerta reenviável", async () => {
+  const calls = [];
+  let mode = "ok";
+  const f = fixture({ sefaz: [productionBatch.replace('<docZip NSU="000000000000002" schema="procNFe_v4.00.xsd">' + gzipSync(procNFe).toString("base64") + "</docZip>", "").replace(/<ultNSU>000000000000002/, "<ultNSU>000000000000001").replace(/<maxNSU>000000000000002/, "<maxNSU>000000000000001")],
+    bridgeFetch: async (url, init, master) => {
+      if (url.endsWith("/cofre-dfe")) return null;
+      assert.equal(url, bridgeUrl + "/cofre-manifest");
+      const body = JSON.parse(init.body); calls.push(body);
+      assert.equal(body.operation, "cofre_manifest_v1"); assert.equal(body.environment, "production"); assert.deepEqual(body.keys, [noteKey]);
+      if (mode === "lost") return new Response(null, { status: 503 });
+      const out = JSON.stringify({ operation: "cofre_manifest_v1", environment: "production", outcome: "completed", message: "Lote de evento processado", status: "128",
+        events: [{ key: noteKey, status: mode === "dup" ? "573" : "135", reason: "Evento registrado", protocol: "891260000000001", registeredAt: "2026-12-08T16:00:00-03:00", state: "registered" }] });
+      const time = String(Date.now());
+      return new Response(out, { status: 200, headers: { "content-type": "application/json", "x-pln-time": time, "x-pln-proof": await bridge.signCofreRelay(master, out, time) } });
+    } });
+  // The DF-e call goes through the real bridge; only the manifest call is stubbed.
+  assert.equal((await f.ciencia({ companyId, requestId: randomUUID(), consent: "cofre-ciencia-producao-v1", environment: "production" }, "")).status, 401);
+  assert.equal((await f.ciencia({ companyId, requestId: randomUUID(), consent: "cofre-dfe-producao-v1", environment: "production" })).status, 400);
+  const none = await f.ciencia({ companyId, requestId: randomUUID(), consent: "cofre-ciencia-producao-v1", environment: "production" });
+  assert.equal(none.data.state, "nothing_to_send"); assert.equal(calls.length, 0);
+  f.sql.prepare("INSERT INTO fiscal_dfe_documents (owner_id,company_id,environment,nsu,schema,nf_key,situation,complete,object_key,xml_sha256,request_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(owner, companyId, "production", "000000000000001", "resNFe", noteKey, "1", 0, "x", "x", "r", "2026-12-08");
+  f.sql.prepare("INSERT INTO fiscal_dfe_documents (owner_id,company_id,environment,nsu,schema,nf_key,situation,complete,object_key,xml_sha256,request_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(owner, companyId, "production", "000000000000002", "resNFe", "35261277888999000181550010000009991123456785", "3", 0, "x", "x", "r", "2026-12-08");
+  mode = "lost";
+  const lost = await f.ciencia({ companyId, requestId: randomUUID(), consent: "cofre-ciencia-producao-v1", environment: "production" });
+  assert.equal(lost.data.state, "unconfirmed"); assert.equal(lost.data.unknown, 1); assert.equal(lost.data.pending, 1, "incerta continua pendente; cancelada (cSitNFe 3) nunca entra");
+  mode = "dup";
+  const again = await f.ciencia({ companyId, requestId: randomUUID(), consent: "cofre-ciencia-producao-v1", environment: "production" });
+  assert.equal(again.data.state, "completed"); assert.equal(again.data.registered, 1); assert.equal(again.data.pending, 0);
+  const row = f.sql.prepare("SELECT state, status, protocol, attempts FROM fiscal_dfe_manifestations").get();
+  assert.deepEqual({ ...row }, { state: "registered", status: "573", protocol: "891260000000001", attempts: 2 });
+  assert.equal((await f.ciencia({ companyId, requestId: randomUUID(), consent: "cofre-ciencia-producao-v1", environment: "production" })).data.state, "nothing_to_send");
+  assert.equal(calls.length, 2);
+  const manifest = (await f.http("GET", null, owner, origin, "&environment=production")).data.manifest;
+  assert.deepEqual(manifest, { pending: 0, registered: 1, rejected: 0, unknown: 0 });
 });
