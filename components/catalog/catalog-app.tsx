@@ -18,6 +18,7 @@ const CatalogView = lazy(() => import("./catalog-view"));
 const ProductEditor = lazy(() => import("./product-editor"));
 const InternalChat = lazy(() => import("../collaboration/internal-chat"));
 const SectorIndicators = lazy(() => import("../management/sector-indicators").then(module => ({ default: module.SectorIndicators })));
+const DashboardPanel = lazy(() => import("../dashboard/dashboard-panel").then(module => ({ default: module.DashboardPanel })));
 const SalesWorkspace = lazy(() => import("../sales/sales-workspace"));
 const PortfolioWorkspace = lazy(() => import("../portfolio/portfolio-workspace"));
 const FinanceWorkspace = lazy(() => import("../finance/finance-workspace"));
@@ -252,7 +253,7 @@ export default function CatalogApp() {
       <main className={`content ${catalogDetail ? "catalog-content" : ""}`}>
         {tab !== "colors" && <div className="page-heading no-print"><div>{catalogDetail && <p className="eyebrow">CATÁLOGO POR CLIENTE</p>}<h1 ref={headingRef} tabIndex={-1}>{title}</h1><p>{catalogDetail ? [catalogDetail.client, `${catalogDetail.itemCount} referência(s)`].filter(Boolean).join(" · ") : headings[tab].subtitle}</p></div><div className="heading-actions">{tab === "references" && <><button className="button secondary" onClick={() => navigate("import")}><Upload size={17}/>Importar</button><button className="button primary" onClick={() => setEditor("new")}><Plus size={18}/>Nova referência</button></>}{tab === "catalogs" && !catalogDetail && <button className="button primary" onClick={() => startCatalog()}><Plus size={18}/>Novo catálogo</button>}</div></div>}
         {error && <div className="error-wrapper no-print"><ErrorNotice>{error}</ErrorNotice><div className="button-row"><button className="text-button" onClick={refreshAll}><RotateCw size={15}/>Tentar novamente</button></div></div>}
-        {tab === "home" && <ErpOverview stats={stats} failed={statsFailed} onNavigate={navigate} indicators={<Suspense fallback={<Loading label="Abrindo indicadores."/>}><SectorIndicators/></Suspense>}/>}
+        {tab === "home" && <ErpOverview stats={stats} failed={statsFailed} onNavigate={navigate} indicators={<Suspense fallback={<Loading label="Abrindo indicadores."/>}><DashboardPanel/><SectorIndicators/></Suspense>}/>}
         {(tab === "catalogs" || tab === "commercial") && catalogsState === "error" && <div className="erp-data-notice" role="status">Lista de catálogos indisponível nesta consulta.<button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></div>}
         {tab === "references" && <>
           <section className="overview-strip no-print" aria-label="Resumo do acervo">{[{ label: "Referências", value: stats?.products, icon: Shirt }, { label: "Fotos no acervo", value: stats?.photos, icon: Images }, { label: "Catálogos", value: stats?.catalogs, icon: BookOpen }, { label: "Sem foto", value: stats?.withoutPhotos, icon: Camera }].map(item => <div className="overview-item" key={item.label}><div><span>{item.label}</span><strong>{item.value?.toLocaleString("pt-BR") ?? "—"}</strong></div><span className="overview-icon"><item.icon size={21} strokeWidth={1.4}/></span></div>)}</section>
