@@ -11,7 +11,7 @@ import { count, dateLabel, EmptySection, money, MonthMatrix, monthLabel, MONTHS,
 const ReceivablesImport = lazy(() => import("./receivables-import"));
 const statusOptions = [{ value: "open", label: "Em aberto" }, { value: "overdue", label: "Vencidos" }, { value: "today", label: "Vencem hoje" }, { value: "future", label: "A vencer" }, { value: "closed", label: "Sem saldo" }, { value: "canceled", label: "Cancelados" }, { value: "all", label: "Todas as situações" }];
 const emptyFacets: ReceivablesFacets = { companies: [], groups: [], types: [], years: [], months: [] };
-const viewTabs = [{ id: "dashboard" as const, label: "Painel", icon: CalendarRange }, { id: "titles" as const, label: "Títulos", icon: FileText }, { id: "selection" as const, label: "Carteira simples", icon: ListChecks }, { id: "history" as const, label: "Atualizações", icon: FileClock }];
+const viewTabs = [{ id: "dashboard" as const, label: "Painel", icon: CalendarRange }, { id: "titles" as const, label: "Títulos", icon: FileText }, { id: "selection" as const, label: "Notas selecionadas", icon: ListChecks }, { id: "history" as const, label: "Histórico", icon: FileClock }];
 type Drawer = { title: string; subtitle: string; filters: ReceivablesFilters };
 
 export default function ReceivablesWorkspace({ onToast, onBusyChange, onDirtyChange }: { onToast: (message: string) => void; onBusyChange?: (busy: boolean) => void; onDirtyChange?: (dirty: boolean) => void }) {
@@ -156,8 +156,8 @@ function Kpis({ summary, onOverdue }: { summary: ReceivablesSummary; onOverdue: 
 function SelectionReconciliationNotice({ summary, onReview, disabled }: { summary: ReceivablesSummary; onReview: () => void; disabled: boolean }) {
   const { selectionUnmatchedCount: unmatched, selectionAmbiguousCount: ambiguous } = summary;
   if (!(typeof unmatched === "number" && unmatched > 0) && !(typeof ambiguous === "number" && ambiguous > 0)) return null;
-  const counts = [typeof unmatched === "number" ? `${count(unmatched)} entrada(s) sem correspondência` : "", typeof ambiguous === "number" ? `${count(ambiguous)} com empresa ambígua` : ""].filter(Boolean).join(" · ");
-  return <div className="rec-notice rec-reconciliation-notice" role="status"><AlertCircle size={20}/><div><strong>Há notas ou parcelas da seleção ainda pendentes</strong><p>{counts}. Essas pendências pertencem à seleção completa, independentemente dos filtros. Seus valores não entram no painel; uma nota ausente não significa saldo zero nem recebimento.</p></div><button className="button secondary" type="button" onClick={onReview} disabled={disabled}>Revisar seleção</button></div>;
+  const counts = [typeof unmatched === "number" ? `${count(unmatched)} ${unmatched === 1 ? "nota não encontrada" : "notas não encontradas"}` : "", typeof ambiguous === "number" ? `${count(ambiguous)} com empresa ambígua` : ""].filter(Boolean).join(" · ");
+  return <div className="rec-notice rec-reconciliation-notice" role="status"><AlertCircle size={20}/><div><strong>Notas da seleção sem correspondência na base</strong><p>{counts}. Ficam fora dos totais até serem revisadas.</p></div><button className="button secondary" type="button" onClick={onReview} disabled={disabled}>Revisar seleção</button></div>;
 }
 
 function SelectionPanel({ state, onRetry, onPage, onRemove, busy, onImport, onTitles }: { state: ReceivablesSection<ReceivablesSelectionReview>; onRetry: () => void; onPage: (page: number) => void; onRemove: (entry: ReceivablesSelectionReview["entries"][number]) => void; busy: boolean; onImport: () => void; onTitles: () => void }) {
