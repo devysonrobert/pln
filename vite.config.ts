@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import vinext from "vinext";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
@@ -15,15 +16,30 @@ const { d1, r2 } = hostingConfig;
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const managedLinux = readExecutionProfile() === "managed-linux";
 
+// Self-hosted deploy (Cloudflare account of PLN). Placeholders keep local dev working.
+const deployTarget = {
+  workerName: process.env.PLN_WORKER_NAME || "pln",
+  d1Name: process.env.PLN_D1_DATABASE_NAME || "site-creator-d1",
+  d1Id: process.env.PLN_D1_DATABASE_ID || SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+  r2Name: process.env.PLN_R2_BUCKET_NAME || "site-creator-r2",
+};
+
 const localBindingConfig = {
+  name: deployTarget.workerName,
   main: "./worker/index.ts",
+  compatibility_date: "2026-05-15",
+  // Access-protected custom domain is the only entry point; workers.dev stays off.
+  workers_dev: process.env.PLN_WORKERS_DEV === "true",
+  preview_urls: false,
+  observability: { enabled: true },
   compatibility_flags: ["nodejs_compat"],
   d1_databases: d1
     ? [
         {
           binding: d1,
-          database_name: "site-creator-d1",
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          database_name: deployTarget.d1Name,
+          database_id: deployTarget.d1Id,
+          migrations_dir: fileURLToPath(new URL("./drizzle", import.meta.url)),
         },
       ]
     : [],
@@ -31,7 +47,7 @@ const localBindingConfig = {
     ? [
         {
           binding: r2,
-          bucket_name: "site-creator-r2",
+          bucket_name: deployTarget.r2Name,
         },
       ]
     : [],

@@ -46,3 +46,8 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# migração
+.migracao/
+wr-local.jsonc
+wr-new.jsonc
