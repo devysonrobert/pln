@@ -49,3 +49,6 @@
 .pln-sector-card dd{margin:0;font-size:15px;font-weight:750;color:#204539;font-variant-numeric:tabular-nums}
 .pln-sector-note{display:flex;gap:9px;align-items:flex-start;border:1px solid #e0e8e5;background:#f9fbfa;border-radius:10px;padding:11px 13px;color:#3a554a;font-size:13px}
 .pln-sector-note svg{flex:none}
+/* Keep the last row of any screen (pagination, footer) clear of the floating chat button. */
+.app-shell .content{padding-bottom:88px}
+@media(max-width:760px){.pln-chat-trigger{padding:13px;gap:0}.pln-chat-trigger span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

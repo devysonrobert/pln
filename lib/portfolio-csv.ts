@@ -197,10 +197,12 @@ export function parsePortfolioCsv(text: string): PortfolioParsedCsv {
   const missing = REQUIRED.filter(field => !headers.includes(field));
   if (missing.length) throw new Error(`Faltam colunas obrigatórias: ${missing.join(", ")}. Use o relatório completo de vendidos, faturados e saldos.`);
   if (headers.some(header => !/^[A-Z][A-Z0-9_]{0,79}$/.test(header))) throw new Error("O CSV contém um cabeçalho vazio ou inválido.");
-  const result: PortfolioParsedCsv = { headers, records: [], preview: [], totalRows: 0, totals: emptyPortfolioMeasures(), scopes: { regular: emptyPortfolioMeasures(), saldos: emptyPortfolioMeasures() }, years: [], issues: [], errorCount: 0, warningCount: 0, delimiter };
+  const result: PortfolioParsedCsv = { headers, records: [], preview: [], totalRows: 0, totals: emptyPortfolioMeasures(), scopes: { regular: emptyPortfolioMeasures(), saldos: emptyPortfolioMeasures() }, years: [], issues: [], errorCount: 0, warningCount: 0, duplicateRowCount: 0, delimiter };
   const years = new Set<number>();
   const orderSets = { all: new Set<string>(), regular: new Set<string>(), saldos: new Set<string>() };
   const refSets = { all: new Set<string>(), regular: new Set<string>(), saldos: new Set<string>() };
+  // Identical ERP lines are kept (the source is authoritative), but each repeat is surfaced for reconciliation.
+  const firstLineByContent = new Map<string, number>();
   for (const record of iterator) {
     result.totalRows++;
     if (result.totalRows > PORTFOLIO_LIMITS.rows) throw new Error(`O CSV aceita até ${PORTFOLIO_LIMITS.rows.toLocaleString("pt-BR")} linhas. Nenhuma linha foi importada.`);
@@ -217,6 +219,13 @@ export function parsePortfolioCsv(text: string): PortfolioParsedCsv {
       refSets.all.add(row.reference); refSets[scope].add(row.reference);
       years.add(row.deliveryYear);
       for (const issue of portfolioRowIssues(row)) { result.warningCount++; if (result.issues.length < PORTFOLIO_LIMITS.issues) result.issues.push(issue); }
+      const contentKey = JSON.stringify(headers.map(header => source.values[header]));
+      const firstLine = firstLineByContent.get(contentKey);
+      if (firstLine === undefined) firstLineByContent.set(contentKey, record.line);
+      else {
+        result.duplicateRowCount++; result.warningCount++;
+        if (result.issues.length < PORTFOLIO_LIMITS.issues) result.issues.push({ row: record.line, severity: "warning", message: `Linha idêntica à linha ${firstLine.toLocaleString("pt-BR")}, em todas as colunas. Ela foi mantida e entra nos totais, como no ERP. Confira no Systêxtil se é uma duplicidade.` });
+      }
     } catch (error) {
       result.errorCount++;
       if (result.issues.length < PORTFOLIO_LIMITS.issues) result.issues.push({ row: record.line, severity: "error", message: error instanceof Error ? error.message : "Linha inválida." });
