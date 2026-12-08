@@ -27,7 +27,14 @@ export function sectorResult(title: string, source: string, raw: unknown): Secto
     source+=" · posição "+snap.asOfDate; const t=obj(d.totals);
     if (t.rowCount === 0) return { title, source, metrics, notice: "Sem registros para este mês de entrega na posição consultada." };
     metrics=[metric(t,"soldQuantity","Peças vendidas"),metric(t,"invoicedQuantity","Peças faturadas"),metric(t,"balanceQuantity","Peças em saldo")];
-  } else if (title === "Contas a receber" || title === "Contas a pagar") metrics=[metric(d,"titleCount","Títulos"),metric(d,"openCents","Saldo em aberto",true),metric(d,"overdueCents","Parcela vencida do saldo",true)];
+  } else if (title === "Contas a receber" || title === "Contas a pagar") {
+    // Zero titles means "nothing registered for this month", never a R$ 0,00 balance.
+    const count=metric(d,"titleCount","Títulos");
+    if (count.value === 0) return { title, source, metrics, notice: title === "Contas a receber"
+      ? "Nenhum título com vencimento neste mês. A carteira importada do ERP fica em Financeiro › Carteira simples."
+      : "Nenhum título com vencimento neste mês." };
+    metrics=[count,metric(d,"openCents","Saldo em aberto",true),metric(d,"overdueCents","Parcela vencida do saldo",true)];
+  }
   else if (title === "Designer") metrics=[metric(d,"products","Referências"),metric(d,"withoutPhotos","Sem foto"),metric(d,"catalogs","Catálogos")];
   else if (title === "Fiscal") metrics=[metric(d,"total","Empresas ativas cadastradas")];
   else throw Error("Setor desconhecido");
