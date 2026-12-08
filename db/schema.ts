@@ -537,3 +537,14 @@ export const fiscalTaxDocuments = sqliteTable("fiscal_tax_documents", {
   check("fiscal_tax_document_money_valid", sql`typeof(${table.icmsCents})='integer' AND typeof(${table.icmsStCents})='integer' AND typeof(${table.ipiCents})='integer' AND typeof(${table.pisCents})='integer' AND typeof(${table.cofinsCents})='integer' AND ${table.icmsCents}>=0 AND ${table.icmsStCents}>=0 AND ${table.ipiCents}>=0 AND ${table.pisCents}>=0 AND ${table.cofinsCents}>=0`),
   check("fiscal_tax_document_detail_valid", sql`json_valid(${table.detailJson})`),
 ]);
+
+/** The company's own criterion of which purchases are PIS/COFINS inputs (by supplier, supplier CFOP or NCM prefix). */
+export const fiscalTaxCreditRules = sqliteTable("fiscal_tax_credit_rules", {
+  ownerId: text("owner_id").notNull(), companyCnpj: text("company_cnpj").notNull(), kind: text("kind").notNull(), value: text("value").notNull(),
+  category: text("category").notNull(), label: text("label").notNull().default(""), createdAt: text("created_at").notNull(), updatedAt: text("updated_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.companyCnpj, table.kind, table.value] }),
+  check("fiscal_tax_credit_rule_kind_valid", sql`${table.kind} IN ('supplier','cfop','ncm')`),
+  check("fiscal_tax_credit_rule_category_valid", sql`${table.category} IN ('tecido','aviamento','faccao','nao_insumo')`),
+  check("fiscal_tax_credit_rule_value_valid", sql`length(${table.value}) BETWEEN 2 AND 14`),
+]);

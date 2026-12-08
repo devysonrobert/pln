@@ -1,13 +1,19 @@
 import { env } from "cloudflare:workers";
 import { CatalogError } from "./catalog-auth";
-import { extractNfeTaxes, taxFlow, TaxExtractError, TAX_EXTRACTOR_VERSION } from "./fiscal-tax-extract";
+import { CREDIT_CATEGORIES, CREDIT_RULE_KINDS, estimateInputCredit, normalizeRuleValue, type CreditCategory, type CreditDocument, type CreditRule, type CreditRuleKind } from "./fiscal-tax-credit";
+import { extractNfeTaxes, taxFlow, TaxExtractError, TAX_EXTRACTOR_VERSION, type TaxItem } from "./fiscal-tax-extract";
 import { TAX_MONTH_BATCH, type TaxDay, type TaxDocumentIssue, type TaxFlowTotals, type TaxMonthResult } from "./fiscal-tax-types";
 
 function db(): D1Database { if (!env.DB) throw new CatalogError("O fiscal está sendo preparado. Tente novamente.", 503); return env.DB; }
 
-export function parseTaxMonthQuery(params: Record<string, string>): { companyCnpj: string; month: string } {
-  const companyCnpj = (params.companyCnpj ?? "").replace(/[.\-/\s]/g, "").toUpperCase();
+function companyCnpjOf(raw: unknown): string {
+  const companyCnpj = (typeof raw === "string" ? raw : "").replace(/[.\-/\s]/g, "").toUpperCase();
   if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(companyCnpj)) throw new CatalogError("Selecione a empresa para acompanhar os impostos.");
+  return companyCnpj;
+}
+
+export function parseTaxMonthQuery(params: Record<string, string>): { companyCnpj: string; month: string } {
+  const companyCnpj = companyCnpjOf(params.companyCnpj);
   const month = params.month ?? "";
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < "2000-01" || month > "2100-12") throw new CatalogError("Informe o mês no formato AAAA-MM.");
   return { companyCnpj, month };
@@ -50,7 +56,7 @@ async function extractPending(owner: string, companyCnpj: string, first: string,
     try {
       const extraction = extractNfeTaxes(row.originalXml);
       const t = extraction.totals;
-      const detail = JSON.stringify({ cfops: extraction.cfops, discountCents: t.discountCents, freightCents: t.freightCents, insuranceCents: t.insuranceCents, otherCents: t.otherCents, icmsDesonCents: t.icmsDesonCents, icmsStBaseCents: t.icmsStBaseCents });
+      const detail = JSON.stringify({ cfops: extraction.cfops, items: extraction.items, discountCents: t.discountCents, freightCents: t.freightCents, insuranceCents: t.insuranceCents, otherCents: t.otherCents, icmsDesonCents: t.icmsDesonCents, icmsStBaseCents: t.icmsStBaseCents });
       values = ["ok", null, taxFlow(companyCnpj, extraction), extraction.purpose, t.productsCents, t.invoiceCents, t.icmsBaseCents, t.icmsCents, t.icmsStCents, t.fcpCents, t.fcpStCents, t.ipiCents, t.ipiDevolCents, t.pisCents, t.cofinsCents, detail];
     } catch (error) {
       const code = error instanceof TaxExtractError ? error.code : "UNEXPECTED";
@@ -103,15 +109,51 @@ export async function getTaxMonth(owner: string, params: Record<string, string>)
     if (raw.purpose === "4") returns[raw.flow] += totals.documents;
     if (raw.purpose === "2" || raw.purpose === "3") adjustments[raw.flow] += totals.documents;
   }
+  const [ruleRows, creditRows] = await db().batch([
+    db().prepare("SELECT kind, value, category FROM fiscal_tax_credit_rules WHERE owner_id=? AND company_cnpj=? ORDER BY kind, value").bind(owner, companyCnpj),
+    db().prepare(`SELECT f.document_id AS documentId, f.purpose, d.direction, d.counterparty_cnpj AS supplierCnpj, d.counterparty_name AS supplierName, f.detail_json AS detailJson
+        FROM fiscal_tax_documents f JOIN finance_documents d ON ${valid}
+        WHERE f.owner_id=? AND f.company_cnpj=? AND f.issued_on BETWEEN ? AND ? AND f.status='ok' AND f.flow='entrada' AND d.company_cnpj=f.company_cnpj
+        ORDER BY f.issued_on, f.document_id`).bind(owner, companyCnpj, first, last),
+  ]);
+  const rules = ruleRows.results as CreditRule[];
+  const creditDocuments: CreditDocument[] = (creditRows.results as Array<{ documentId: string; purpose: string; direction: string; supplierCnpj: string; supplierName: string; detailJson: string }>).map(row => {
+    const detail = JSON.parse(row.detailJson) as { items?: TaxItem[] };
+    // payable = the company is the recipient, so the counterparty issued it; receivable + entrada = the company issued its own entry.
+    return { documentId: row.documentId, purpose: row.purpose, issuedByCompany: row.direction !== "payable", supplierCnpj: row.supplierCnpj, supplierName: row.supplierName, items: detail.items ?? [] };
+  });
+  const inputCredit = { ...estimateInputCredit(creditDocuments, rules), rules };
   return {
+    inputCredit,
     companyCnpj, month, generatedAt: new Date().toISOString(), lastImportAt: countRow.lastImportAt ?? null,
     coverage: { documents, extracted, failed, pending: Math.max(0, documents - extracted - failed), returns, adjustments },
     fromXml,
     estimate: {
       icmsBalanceCents: fromXml.saida.icmsCents - fromXml.entrada.icmsCents,
       ipiBalanceCents: fromXml.saida.ipiCents - fromXml.entrada.ipiCents,
+      pisBalanceCents: fromXml.saida.pisCents - inputCredit.pisCents,
+      cofinsBalanceCents: fromXml.saida.cofinsCents - inputCredit.cofinsCents,
     },
     days: [...byDay.values()],
     issues: issues.results as TaxDocumentIssue[],
   };
+}
+
+export async function setCreditRule(owner: string, input: Record<string, unknown>): Promise<{ rules: CreditRule[] }> {
+  if (input.action !== "set_credit_rule") throw new CatalogError("Operação fiscal não reconhecida.");
+  const companyCnpj = companyCnpjOf(input.companyCnpj);
+  const kind = input.kind as CreditRuleKind;
+  if (!CREDIT_RULE_KINDS.includes(kind)) throw new CatalogError("Escolha regra por fornecedor, CFOP ou NCM.");
+  const value = typeof input.value === "string" ? normalizeRuleValue(kind, input.value) : null;
+  if (!value) throw new CatalogError(kind === "supplier" ? "Informe o CNPJ do fornecedor." : kind === "cfop" ? "Informe um CFOP de 4 dígitos." : "Informe o NCM ou o início dele (2 a 8 dígitos).");
+  const category = input.category;
+  if (category !== null && !CREDIT_CATEGORIES.includes(category as CreditCategory)) throw new CatalogError("Categoria inválida.");
+  const company = await db().prepare("SELECT id FROM fiscal_companies WHERE owner_id=? AND cnpj=?").bind(owner, companyCnpj).first<{ id: string }>();
+  if (!company) throw new CatalogError("Empresa não encontrada.", 404);
+  const at = new Date().toISOString();
+  const statement = category === null
+    ? db().prepare("DELETE FROM fiscal_tax_credit_rules WHERE owner_id=? AND company_cnpj=? AND kind=? AND value=?").bind(owner, companyCnpj, kind, value)
+    : db().prepare("INSERT INTO fiscal_tax_credit_rules (owner_id,company_cnpj,kind,value,category,created_at,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(owner_id,company_cnpj,kind,value) DO UPDATE SET category=excluded.category, updated_at=excluded.updated_at").bind(owner, companyCnpj, kind, value, category, at, at);
+  const [, rows] = await db().batch([statement, db().prepare("SELECT kind, value, category FROM fiscal_tax_credit_rules WHERE owner_id=? AND company_cnpj=? ORDER BY kind, value").bind(owner, companyCnpj)]);
+  return { rules: rows.results as CreditRule[] };
 }

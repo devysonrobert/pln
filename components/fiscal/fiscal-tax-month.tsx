@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowDownLeft, ArrowUpRight, Building2, ChevronLeft, ChevronRight, FileWarning, Info, LoaderCircle, Receipt, RefreshCw } from "lucide-react";
 import { api, errorText } from "@/lib/catalog-client";
 import type { FiscalCompany } from "@/lib/fiscal-types";
 import type { TaxDay, TaxFlowTotals, TaxMonthResult } from "@/lib/fiscal-tax-types";
+import FiscalTaxCredit from "./fiscal-tax-credit";
 
 type Props = { company?: FiscalCompany };
 type State = { kind: "loading"; progress?: { done: number; total: number } } | { kind: "error"; message: string } | { kind: "ready"; data: TaxMonthResult };
@@ -32,12 +33,15 @@ export default function FiscalTaxMonth({ company }: Props) {
   const [generation, setGeneration] = useState(0);
   const [state, setState] = useState<State>({ kind: "loading" });
   const cnpj = company?.cnpj ?? "";
+  const silent = useRef(false);
 
   useEffect(() => {
     if (!cnpj) return;
     const controller = new AbortController();
     async function load() {
-      setState({ kind: "loading" });
+      // A criterion change reloads in place, keeping the current numbers on screen until the new ones arrive.
+      if (!silent.current) setState({ kind: "loading" });
+      silent.current = false;
       try {
         const query = `/api/fiscal/impostos?companyCnpj=${encodeURIComponent(cnpj)}&month=${month}`;
         let result = await api<TaxMonthResult>(query, { signal: controller.signal });
@@ -75,13 +79,14 @@ export default function FiscalTaxMonth({ company }: Props) {
   const { data } = state;
   const monthName = monthLabel.format(new Date(`${data.month}-01T00:00:00Z`));
   if (!data.coverage.documents) return <section className="tax-month">{header}<div className="fiscal-empty"><span><Receipt size={31} strokeWidth={1.3}/></span><h3>Nenhuma NF-e importada em {monthName}</h3><p>Importe os XMLs de saída e de entrada em Documentos. Sem notas, não há valor a mostrar; isso não significa imposto zero.</p></div></section>;
-  return <section className="tax-month">{header}<TaxMonthBody data={data} monthName={monthName}/></section>;
+  return <section className="tax-month">{header}<TaxMonthBody data={data} monthName={monthName} onCreditChanged={() => { silent.current = true; setGeneration(value => value + 1); }}/></section>;
 }
 
-function TaxMonthBody({ data, monthName }: { data: TaxMonthResult; monthName: string }) {
+function TaxMonthBody({ data, monthName, onCreditChanged }: { data: TaxMonthResult; monthName: string; onCreditChanged: () => void }) {
   const { saida, entrada } = data.fromXml;
   const movementDays = useMemo(() => data.days.filter(hasMovement), [data.days]);
   const incomplete = data.coverage.pending > 0 || data.coverage.failed > 0;
+  const creditReady = data.inputCredit.rules.some(rule => rule.category !== "nao_insumo");
   const returnsCount = data.coverage.returns.saida + data.coverage.returns.entrada;
   const adjustmentsCount = data.coverage.adjustments.saida + data.coverage.adjustments.entrada;
   const monthNotes = [returnsCount > 0 ? purposeText(returnsCount, "nota de devolução", "notas de devolução") : "", adjustmentsCount > 0 ? purposeText(adjustmentsCount, "nota complementar ou de ajuste", "notas complementares ou de ajuste") : ""].filter(Boolean);
@@ -97,14 +102,16 @@ function TaxMonthBody({ data, monthName }: { data: TaxMonthResult; monthName: st
     <div className="tax-cards">
       <TaxCard name="ICMS" out={saida.icmsCents} inn={entrada.icmsCents} balance={data.estimate.icmsBalanceCents} extra={saida.icmsStCents || entrada.icmsStCents ? `ICMS-ST: ${brl(saida.icmsStCents)} retido nas saídas · ${brl(entrada.icmsStCents)} nas entradas` : undefined}/>
       <TaxCard name="IPI" out={saida.ipiCents} inn={entrada.ipiCents} balance={data.estimate.ipiBalanceCents}/>
-      <TaxCard name="PIS" out={saida.pisCents} inn={null}/>
-      <TaxCard name="COFINS" out={saida.cofinsCents} inn={null}/>
+      <TaxCard name="PIS" out={saida.pisCents} inn={creditReady ? data.inputCredit.pisCents : null} inLabel="Entradas · crédito estimado" balance={creditReady ? data.estimate.pisBalanceCents : undefined}/>
+      <TaxCard name="COFINS" out={saida.cofinsCents} inn={creditReady ? data.inputCredit.cofinsCents : null} inLabel="Entradas · crédito estimado" balance={creditReady ? data.estimate.cofinsBalanceCents : undefined}/>
     </div>
 
     <div className="tax-days">
       <header><h3>Dia a dia</h3><p>Somente dias com nota. Saldo de ICMS acumulado é estimativa.</p></header>
       <TaxDaysTable days={movementDays}/>
     </div>
+
+    <FiscalTaxCredit companyCnpj={data.companyCnpj} credit={data.inputCredit} onChanged={onCreditChanged}/>
 
     {data.issues.length > 0 && <div className="tax-issues"><h3>XMLs que não puderam ser lidos</h3><ul>{data.issues.map(issue => <li key={issue.documentId}><span>NF {issue.number}/{issue.series}</span><span>{issue.counterpartyName}</span><span>{issue.issuedOn.split("-").reverse().join("/")}</span><code>{issue.errorCode}</code></li>)}</ul></div>}
 
@@ -115,7 +122,7 @@ function TaxMonthBody({ data, monthName }: { data: TaxMonthResult; monthName: st
         <ul>
           <li><b>Do XML:</b> ICMS, ICMS-ST, IPI, PIS e COFINS são os valores destacados em cada NF-e (grupo de totais), somados por dia de emissão. Nada é recalculado.</li>
           <li><b>Estimativa:</b> saldo de ICMS e IPI = destacado nas saídas − destacado nas entradas. O crédito real depende da finalidade da compra (insumo, uso e consumo, ativo) e da escrituração; confira com o escritório.</li>
-          <li><b>PIS/COFINS:</b> nas saídas mostramos o que a NF-e informa. Os créditos do regime não cumulativo não vêm destacados na nota do fornecedor e ainda não são calculados aqui.</li>
+          <li><b>PIS/COFINS:</b> nas saídas mostramos o que a NF-e informa. O crédito não vem destacado na nota do fornecedor: ele é estimado pelo seu critério de insumos (veja a seção de crédito), e o que for ambíguo fica fora.</li>
           <li><b>IRPJ/CSLL:</b> no Lucro Real dependem do resultado contábil ajustado, que este painel não tem. Não são estimados.</li>
           <li><b>Cobertura:</b> entram só as NF-e modelo 55 importadas em Documentos. Notas para consumidor (CPF), canceladas depois da importação e notas não importadas ficam fora. Entradas usam a data de emissão do fornecedor, não a data de entrada.</li>
           {monthNotes.length > 0 && <li><b>No mês:</b> {monthNotes.join(" e ")}, já incluídas nos totais pelo lado em que ocorreram.</li>}
@@ -125,12 +132,12 @@ function TaxMonthBody({ data, monthName }: { data: TaxMonthResult; monthName: st
   </>;
 }
 
-function TaxCard({ name, out, inn, balance, extra }: { name: string; out: number; inn: number | null; balance?: number; extra?: string }) {
+function TaxCard({ name, out, inn, inLabel = "Entradas · destacado", balance, extra }: { name: string; out: number; inn: number | null; inLabel?: string; balance?: number; extra?: string }) {
   return <article className="tax-card">
     <header><h3>{name}</h3>{balance !== undefined && <span className="tax-tag">Estimativa</span>}</header>
     <dl>
       <div><dt>Saídas · destacado</dt><dd>{brl(out)}</dd></div>
-      <div><dt>Entradas · destacado</dt><dd>{inn === null ? <span className="tax-muted">Crédito não calculado</span> : brl(inn)}</dd></div>
+      <div><dt>{inLabel}</dt><dd>{inn === null ? <span className="tax-muted">Defina os insumos abaixo</span> : brl(inn)}</dd></div>
     </dl>
     {balance !== undefined && <footer><span>{balance >= 0 ? "Saldo devedor estimado" : "Saldo credor estimado"}</span><strong className={balance < 0 ? "is-credit" : ""}>{brl(Math.abs(balance))}</strong></footer>}
     {extra && <p className="tax-extra">{extra}</p>}
