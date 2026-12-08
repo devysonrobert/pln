@@ -209,3 +209,38 @@
   background: var(--rec-direct-bg);
 }
 .rec-table tbody .rec-direct-label { display:block; font-weight:700; color:var(--rec-direct-ink); margin-top:4px; }
+/* Phones: each title becomes a compact card, so due date, balance and status are visible without horizontal scrolling. */
+@media (max-width: 640px) {
+  .rec-table-scroll > .rec-titles-table { min-width: 0; display: block; }
+  .rec-titles-table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rec-titles-table > tbody { display: block; }
+  .rec-titles-table > tbody > tr { display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: "sel note balance" "sel client client" "sel due status" "sel company detail"; gap: 4px 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--rec-line); }
+  .rec-titles-table > tbody > tr > td { display: block; padding: 0 !important; border: 0 !important; min-width: 0 !important; height: auto; }
+  .rec-titles-table .rec-select-column { grid-area: sel; align-self: start; padding-top: 2px !important; }
+  .rec-titles-table .rec-col-note { grid-area: note; }
+  .rec-titles-table .rec-col-note small { display: inline; margin-left: 6px; }
+  .rec-titles-table .rec-client-cell { grid-area: client; max-width: none; }
+  .rec-titles-table .rec-col-company { grid-area: company; font-size: .8rem; color: var(--muted); }
+  .rec-titles-table .rec-col-company small { display: inline; margin-left: 6px; }
+  .rec-titles-table .rec-col-due { grid-area: due; font-size: .85rem; }
+  .rec-titles-table .rec-col-due small { display: inline; margin-left: 6px; }
+  .rec-titles-table .rec-col-balance { grid-area: balance; text-align: right; }
+  .rec-titles-table .rec-col-status { grid-area: status; justify-self: end; text-align: right; }
+  .rec-titles-table .rec-col-detail { grid-area: detail; justify-self: end; }
+}
+@media (max-width: 640px) {
+  .rec-table-scroll > .rec-selection-table { min-width: 0; display: block; }
+  .rec-selection-table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rec-selection-table > tbody { display: block; }
+  .rec-selection-table > tbody > tr { display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: "company note match" "scope scope rule" "action action action"; gap: 6px 10px; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--rec-line); }
+  .rec-selection-table > tbody > tr > td { display: block; padding: 0 !important; border: 0 !important; height: auto; }
+  .rec-selection-table > tbody > tr > td:nth-child(1) { grid-area: company; }
+  .rec-selection-table > tbody > tr > td:nth-child(2) { grid-area: note; font-weight: 600; }
+  .rec-selection-table > tbody > tr > td:nth-child(2)::before { content: "NF "; font-weight: 400; color: var(--muted); }
+  .rec-selection-table > tbody > tr > td:nth-child(3) { grid-area: scope; font-size: .82rem; color: var(--muted); }
+  .rec-selection-table > tbody > tr > td:nth-child(3) small { display: inline; margin-left: 6px; }
+  .rec-selection-table > tbody > tr > td:nth-child(4) { grid-area: rule; justify-self: end; }
+  .rec-selection-table > tbody > tr > td:nth-child(5) { grid-area: match; justify-self: end; }
+  .rec-selection-table > tbody > tr > td:nth-child(6) { grid-area: action; }
+  .rec-selection-table > tbody > tr > td:nth-child(6):empty { display: none; }
+}

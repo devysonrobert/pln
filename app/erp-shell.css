@@ -83,3 +83,13 @@
 .erp-panel { padding:14px; }
 .erp-shell .topbar .breadcrumb { flex:1 0 100%; }
 }
+
+/* Scroll containers must contain absolutely positioned descendants (e.g. .sr-only labels in table headers);
+   otherwise they escape the clip and widen the whole page on phones. */
+.fin-table-scroll,.portfolio-table-scroll,.proposal-import-table-scroll,.rec-table-scroll,.sales-table-scroll,.table-scroll { position:relative; }
+
+/* Native progress bars render bright green in Chromium; keep them neutral and consistent. */
+.erp-shell progress { -webkit-appearance:none; appearance:none; height:6px; border:0; border-radius:999px; background:#e8ecf2; overflow:hidden; }
+.erp-shell progress::-webkit-progress-bar { background:#e8ecf2; border-radius:999px; }
+.erp-shell progress::-webkit-progress-value { background:#2b3445; border-radius:999px; }
+.erp-shell progress::-moz-progress-bar { background:#2b3445; border-radius:999px; }
