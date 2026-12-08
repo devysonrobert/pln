@@ -16,7 +16,7 @@ import { build } from "esbuild";
 // -> SEFAZ simulada. Sem rede, sem A1 real, sem Firestore real.
 const root = fileURLToPath(new URL("../", import.meta.url)), native = createRequire(import.meta.url);
 const origin = "https://erp.example.invalid", bridgeUrl = "https://bridge.example.invalid/status", owner = "qa-owner", companyId = "qa-company", cnpj = "11222333000181";
-const CONSENT = "cofre-dfe-homologacao-v1";
+const CONSENT = "cofre-dfe-homologacao-v1", PRODUCTION_CONSENT = "cofre-dfe-producao-v1";
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "pln-dfe-erp-"));
 const bundle = path.join(temporary, "bridge.cjs");
@@ -103,13 +103,14 @@ function fixture({ sefaz = [batch], bridgeFetch } = {}) {
   }
   const auth = load(path.join(root, "lib/catalog-auth.ts"));
   const routes = load(path.join(root, "app/api/fiscal/cofre/dfe/route.ts"));
-  async function http(method = "GET", body, who = owner, site = origin) {
+  async function http(method = "GET", body, who = owner, site = origin, query = "") {
     const headers = { origin: site, "content-type": "application/json" }; if (who) headers["oai-authenticated-user-id"] = who;
-    const r = await routes[method](new Request(origin + "/api/fiscal/cofre/dfe" + (method === "GET" ? "?companyId=" + companyId : ""), { method, headers, body: body ? JSON.stringify(body) : undefined }));
+    const r = await routes[method](new Request(origin + "/api/fiscal/cofre/dfe" + (method === "GET" ? "?companyId=" + companyId + query : ""), { method, headers, body: body ? JSON.stringify(body) : undefined }));
     return { status: r.status, data: await r.json() };
   }
   const run = (requestId = randomUUID()) => http("POST", { companyId, requestId, consent: CONSENT });
-  return { http, run, sql, objects, opts, advance: ms => { time += ms; } };
+  const runProduction = (requestId = randomUUID()) => http("POST", { companyId, requestId, consent: PRODUCTION_CONSENT, environment: "production" });
+  return { http, run, runProduction, sql, objects, opts, advance: ms => { time += ms; } };
 }
 
 test("login, origem e consentimento precedem o A1 e a ponte", async () => {
@@ -166,4 +167,26 @@ test("ponte recusa (401) vira 'not_sent'; falha de transporte fica incerta, trav
   assert.equal(out.data.state, "unconfirmed"); assert.equal(out.data.outcome, "transport_error");
   const after = (await failing.http()).data.status;
   assert.equal(after.documents, 0); assert.equal(after.lastNsu, "000000000000000"); assert.equal(after.block, "WAIT");
+});
+
+// Produção: NF-e completa (procNFe) de fornecedor para a empresa vai também para o Cofre de Notas (entrada).
+const procKey = "35261277888999000181550010000009021123456780";
+const procNFe = `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe${procKey}" versao="4.00"><ide><cUF>35</cUF><mod>55</mod><serie>1</serie><nNF>902</nNF><dhEmi>2026-12-05T09:00:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>1</tpAmb></ide><emit><CNPJ>77888999000181</CNPJ><xNome>TECELAGEM FICTICIA</xNome></emit><dest><CNPJ>${cnpj}</CNPJ><xNome>EMPRESA QA</xNome></dest><total><ICMSTot><vNF>1250.40</vNF></ICMSTot></total></infNFe></NFe><protNFe versao="4.00"><infProt><tpAmb>1</tpAmb><chNFe>${procKey}</chNFe><dhRecbto>2026-12-05T09:01:00-03:00</dhRecbto><nProt>135260000000902</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
+const productionBatch = soap(`<tpAmb>1</tpAmb><cStat>138</cStat><xMotivo>Documento localizado</xMotivo><ultNSU>000000000000002</ultNSU><maxNSU>000000000000002</maxNSU><loteDistDFeInt><docZip NSU="000000000000001" schema="resNFe_v1.01.xsd">${gzipSync(resNFe).toString("base64")}</docZip><docZip NSU="000000000000002" schema="procNFe_v4.00.xsd">${gzipSync(procNFe).toString("base64")}</docZip></loteDistDFeInt>`);
+
+test("produção: consentimento próprio, posição separada e NF-e completa copiada para o Cofre", async () => {
+  const f = fixture({ sefaz: [productionBatch] });
+  assert.equal((await f.http("POST", { companyId, requestId: randomUUID(), consent: CONSENT, environment: "production" })).status, 400, "consentimento de homologação não vale para produção");
+  assert.equal(f.opts.bridgeCalls, 0);
+  const out = await f.runProduction();
+  assert.equal(out.status, 200); assert.equal(out.data.state, "completed"); assert.equal(out.data.stored, 2); assert.equal(out.data.vaultStored, 1);
+  assert.equal(out.data.lastNsu, "000000000000002"); assert.equal(out.data.maxNsu, "000000000000002");
+  assert.ok([...f.objects.keys()].some(k => k.startsWith("fiscal/cofre/dfe/production/")));
+  const vault = f.sql.prepare("SELECT doc_key, flow, total_cents, source, environment FROM fiscal_vault_documents").all();
+  assert.equal(vault.length, 1); assert.equal(vault[0].doc_key, procKey); assert.equal(vault[0].flow, "entrada"); assert.equal(vault[0].total_cents, 125040); assert.equal(vault[0].source, "dfe");
+  const production = (await f.http("GET", null, owner, origin, "&environment=production")).data;
+  assert.equal(production.status.environment, "production"); assert.equal(production.status.documents, 2); assert.equal(production.status.complete, 1);
+  const homologation = (await f.http()).data;
+  assert.equal(homologation.status.documents, 0); assert.equal(homologation.status.lastNsu, "000000000000000"); assert.equal(homologation.status.ready, true);
+  assert.equal((await f.http("GET", null, owner, origin, "&environment=prod")).status, 400);
 });

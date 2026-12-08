@@ -45,17 +45,18 @@ const stored = soap(`<tpAmb>2</tpAmb><cStat>138</cStat><xMotivo>Documento locali
 const empty = soap(`<tpAmb>2</tpAmb><cStat>137</cStat><xMotivo>Nenhum documento localizado</xMotivo><ultNSU>000000000000300</ultNSU><maxNSU>000000000000300</maxNSU>`);
 
 function fixture(responses = [stored]) {
-  let time = Date.now(); const sent = [], master = randomBytes(32).toString("base64"), db = new Db();
+  let time = Date.now(); const sent = [], targets = [], master = randomBytes(32).toString("base64"), db = new Db();
   const deps = { store: new code.FirestoreDfeStore(db), now: () => time,
     extract: async () => ({ validation: { certificateCnpj: cnpj, fingerprintSha256: "a".repeat(64), validFrom: "2020-01-01T00:00:00Z", validTo: "2099-01-01T00:00:00Z" }, privateKeyPem: "SYNTHETIC", certificateChainPem: "SYNTHETIC" }),
-    transport: async (_material, body) => { sent.push(body); const r = responses.shift(); if (r instanceof Error) throw r; return r; } };
-  const request = async ({ id = randomUUID(), lastNsu = "000000000000100", context = ctx(), key = master } = {}) => {
-    const envelope = await code.sealDfeRequest(context, id, { pfxBase64: Buffer.alloc(32, 1).toString("base64"), password: "synthetic" }, key, time);
-    const body = JSON.stringify({ operation: code.DFE_OPERATION, lastNsu, envelope }), stamp = String(time);
+    reports: [], report: code => deps.reports.push(code),
+    transport: async (_material, body, environment) => { sent.push(body); targets.push(environment); const r = responses.shift(); if (r instanceof Error) throw r; return r; } };
+  const request = async ({ id = randomUUID(), lastNsu = "000000000000100", context = ctx(), key = master, environment, sealedFor } = {}) => {
+    const envelope = await code.sealDfeRequest(context, sealedFor ?? environment ?? "homologation", id, { pfxBase64: Buffer.alloc(32, 1).toString("base64"), password: "synthetic" }, key, time);
+    const body = JSON.stringify(environment ? { operation: code.DFE_OPERATION, environment, lastNsu, envelope } : { operation: code.DFE_OPERATION, lastNsu, envelope }), stamp = String(time);
     return { body, stamp, proof: await code.signCofreRelay(key, body, stamp), id };
   };
   const call = async r => { const out = await code.processDfeRequest(r.body, r.stamp, r.proof, master, deps); assert.ok(await code.verifyCofreRelay(master, out.body, out.time, out.proof, time)); return JSON.parse(out.body); };
-  return { db, sent, request, call, master, deps, advance: ms => { time += ms; }, now: () => time };
+  return { db, sent, targets, request, call, master, deps, advance: ms => { time += ms; }, now: () => time };
 }
 
 test("lote 138: uma chamada mTLS, documento descompactado, resposta assinada", async () => {
@@ -95,4 +96,31 @@ test("prova HMAC errada, corpo extra, outra chave ou produção são recusados a
   // The shared protocol refuses to even seal a production context in this version.
   await assert.rejects(f.request({ context: { ...ctx(), environment: "production" } }));
   assert.equal(f.sent.length, 0); assert.equal(f.db.rows.size, 0);
+});
+
+const prodStored = stored.replace("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>");
+test("produção: tpAmb 1, endpoint de produção e janela separada da homologação", async () => {
+  const f = fixture([prodStored]), out = await f.call(await f.request({ environment: "production" }));
+  assert.equal(out.environment, "production"); assert.equal(out.outcome, "completed"); assert.equal(out.documents.length, 1);
+  assert.deepEqual(f.targets, ["production"]); assert.match(f.sent[0], /<tpAmb>1<\/tpAmb>/);
+});
+test("envelope selado para homologação não abre como produção (chave por ambiente)", async () => {
+  const f = fixture([prodStored]), r = await f.request({ environment: "production", sealedFor: "homologation" });
+  await assert.rejects(code.processDfeRequest(r.body, r.stamp, r.proof, f.master, f.deps), e => e.status === 401);
+  assert.equal(f.sent.length, 0);
+});
+test("produção recebendo resposta de homologação vira erro sem documentos, com código no log", async () => {
+  const f = fixture([stored]), out = await f.call(await f.request({ environment: "production" }));
+  assert.equal(out.outcome, "transport_error"); assert.equal(out.documents.length, 0);
+  assert.deepEqual(f.deps.reports, ["response:ENVIRONMENT_MISMATCH"]);
+});
+test("falha de TLS registra só o código do Node, sem mensagem", async () => {
+  const error = Object.assign(new Error("unable to verify the first certificate"), { code: "BRIDGE_TLS_ERROR", detail: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" });
+  const f = fixture([error]), out = await f.call(await f.request());
+  assert.equal(out.outcome, "transport_error");
+  assert.deepEqual(f.deps.reports, ["transport:BRIDGE_TLS_ERROR:UNABLE_TO_VERIFY_LEAF_SIGNATURE"]);
+});
+test("ambiente desconhecido no corpo é recusado", async () => {
+  const f = fixture(), r = await f.request({ environment: "producao" });
+  await assert.rejects(code.processDfeRequest(r.body, r.stamp, r.proof, f.master, f.deps), e => e.status === 400);
 });

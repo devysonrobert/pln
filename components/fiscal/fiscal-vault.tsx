@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Building2, ChevronLeft, ChevronRight, Download, FileArchive, FileSpreadsheet, FileUp, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
 import { api, errorText } from "@/lib/catalog-client";
 import FiscalSiegSync from "./fiscal-sieg-sync";
+import FiscalDfe from "./fiscal-dfe";
 import type { FiscalCompany } from "@/lib/fiscal-types";
 import { VAULT_TYPE_LABEL, type VaultIngestSummary, type VaultItem, type VaultListResult, type VaultOverview, type VaultType } from "@/lib/fiscal-vault-types";
 
@@ -149,6 +150,9 @@ export default function FiscalVault({ company }: { company?: FiscalCompany }) {
   return <section className="vault">
     {header}
     <FiscalSiegSync onSynced={refresh}/>
+    {company && <details className="fiscal-vault-more" open><summary>Entradas direto da SEFAZ (A1)</summary>
+      <FiscalDfe key={company.id + ":production"} company={company} environment="production" onSynced={refresh}/>
+    </details>}
     {overview.kind === "loading" && <div className="fiscal-loading" role="status"><LoaderCircle size={20} className="spin"/>Carregando a visão geral…</div>}
     {overview.kind === "error" && <div className="fiscal-error" role="alert"><AlertCircle size={19}/><div><strong>Não foi possível carregar o Cofre.</strong><p>{overview.message}</p></div><button type="button" className="button secondary" onClick={refresh}>Tentar novamente</button></div>}
     {overview.kind === "ready" && <>

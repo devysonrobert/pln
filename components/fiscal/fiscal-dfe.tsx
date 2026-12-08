@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { DFE_CONSENT, type DfeBlock, type DfeListItem, type DfeRunResult, type DfeStatus } from "@/lib/fiscal-dfe-types";
+import { DFE_CONSENTS, type DfeEnvironment, type DfeBlock, type DfeListItem, type DfeRunResult, type DfeStatus } from "@/lib/fiscal-dfe-types";
 
 const route = "/api/fiscal/cofre/dfe";
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -26,8 +26,13 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return value as T;
 }
 
-/** Cofre de Notas fed by the DF-e distribution (homologation). Never shows a zero total when data is missing. */
-export default function FiscalDfe({ company }: { company?: { id: string; cnpj: string; legalName: string } }) {
+/** Production reads batches until SEFAZ has nothing new (ultNSU = maxNSU), the NT wait starts, or this cap is reached. */
+const MAX_BATCHES = 20;
+
+/** Notes received from SEFAZ through the DF-e distribution. Never shows a zero total when data is missing. */
+export default function FiscalDfe({ company, environment = "homologation", onSynced }: { company?: { id: string; cnpj: string; legalName: string }; environment?: DfeEnvironment; onSynced?: () => void }) {
+  const production = environment === "production";
+  const [progress, setProgress] = useState("");
   const [data, setData] = useState<Payload | null>(null), [loadError, setLoadError] = useState("");
   const [consent, setConsent] = useState(false), [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), [result, setResult] = useState<DfeRunResult | null>(null);
@@ -39,29 +44,44 @@ export default function FiscalDfe({ company }: { company?: { id: string; cnpj: s
   useEffect(() => {
     if (!companyId) return;
     let alive = true;
-    call<Payload>(route + "?companyId=" + encodeURIComponent(companyId)).then(
+    call<Payload>(route + "?companyId=" + encodeURIComponent(companyId) + "&environment=" + environment).then(
       value => { if (alive) { setData(value); setLoadError(""); } },
       (e: unknown) => { if (alive) { setData(null); setLoadError(e instanceof Error ? e.message : "Não foi possível ler o Cofre."); } });
     return () => { alive = false; };
-  }, [companyId, generation]);
+  }, [companyId, generation, environment]);
 
   const run = async () => {
     if (lock.current || !consent || !company || !data?.status.ready) return;
-    lock.current = true; setBusy(true); setError(""); setResult(null);
+    lock.current = true; setBusy(true); setError(""); setResult(null); setProgress("");
+    let total = 0, copied = 0, last: DfeRunResult | null = null;
     try {
-      setResult(await call<DfeRunResult>(route, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: company.id, requestId: crypto.randomUUID(), consent: DFE_CONSENT }) }));
+      // Homologation: one batch per click. Production: keep reading while SEFAZ says there is more (ultNSU < maxNSU)
+      // and the next call is released now; stop at the first wait, error or uncertain result. Each batch has its own id.
+      for (let batch = 1; batch <= (production ? MAX_BATCHES : 1); batch++) {
+        last = await call<DfeRunResult>(route, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ companyId: company.id, requestId: crypto.randomUUID(), consent: DFE_CONSENTS[environment], environment }) });
+        total += last.stored; copied += last.vaultStored;
+        if (production) setProgress(`Lote ${batch}: ${total} documento(s) recebido(s) da SEFAZ.`);
+        const more = last.state === "completed" && last.lastNsu !== "" && last.maxNsu !== "" && last.lastNsu < last.maxNsu && last.nextAllowedAt <= Date.now();
+        if (!more) break;
+      }
+      if (last) setResult({ ...last, stored: total, vaultStored: copied });
       setConsent(false);
       reload();
-    } catch (e) { setError(e instanceof Error ? e.message : "O Cofre não confirmou a consulta."); }
-    finally { lock.current = false; setBusy(false); }
+      if (copied) onSynced?.();
+    } catch (e) {
+      if (last) setResult({ ...last, stored: total, vaultStored: copied });
+      setError(e instanceof Error ? e.message : "O Cofre não confirmou a consulta.");
+      reload();
+    }
+    finally { lock.current = false; setBusy(false); setProgress(""); }
   };
 
   if (!company) return <section className="fiscal-dfe" aria-label="Notas recebidas pela SEFAZ"><p role="status">Selecione uma empresa para abrir o Cofre.</p></section>;
   const status = data?.status;
   return <section className="fiscal-dfe" aria-label="Notas recebidas pela SEFAZ">
     <header className="fiscal-dfe-head">
-      <div><h3>Notas recebidas pela SEFAZ</h3><p>Distribuição de DF-e pelo CNPJ {company.cnpj}, com o A1 da empresa. Ambiente de homologação.</p></div>
+      <div><h3>{production ? "Notas na SEFAZ" : "Notas recebidas pela SEFAZ"}</h3><p>{production ? <>Notas emitidas contra o CNPJ {company.cnpj} (entradas), buscadas com o A1 da empresa. A SEFAZ guarda os últimos 3 meses e não devolve as notas que a própria empresa emitiu.</> : <>Distribuição de DF-e pelo CNPJ {company.cnpj}, com o A1 da empresa. Ambiente de homologação.</>}</p></div>
       <button type="button" className="button secondary" disabled={busy} onClick={reload}>Atualizar</button>
     </header>
     {!data && !loadError && <p role="status">Carregando o Cofre…</p>}
@@ -75,12 +95,13 @@ export default function FiscalDfe({ company }: { company?: { id: string; cnpj: s
       </dl>
       {status.lastStatus && <p className="fiscal-dfe-note">Última resposta: {status.lastStatus}{status.lastMessage ? " · " + status.lastMessage : ""}</p>}
       {status.block ? <p role="status">{blocks[status.block]}{status.block === "WAIT" ? " Liberada em " + when(status.nextAllowedAt) + "." : ""}</p> : <div className="fiscal-dfe-run">
-        <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> Autorizo consultar agora um lote de até 50 documentos em homologação com o A1 deste CNPJ.</label>
+        <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} /> {production ? "Autorizo buscar agora na SEFAZ (produção), com o A1 deste CNPJ, as notas novas desde a última busca." : "Autorizo consultar agora um lote de até 50 documentos em homologação com o A1 deste CNPJ."}</label>
         <button type="button" className="button" disabled={busy || !consent} onClick={() => void run()}>{busy ? "Consultando…" : "Buscar notas na SEFAZ"}</button>
       </div>}
     </>}
+    {progress && <p role="status">{progress}</p>}
     {error && <p role="alert">{error}</p>}
-    {result && <p role="status">{result.message}{result.status ? " (cStat " + result.status + ")" : ""}{result.stored ? " · " + result.stored + " documento(s) guardado(s)." : ""}</p>}
+    {result && <p role="status">{result.message}{result.status ? " (cStat " + result.status + ")" : ""}{result.stored ? " · " + result.stored + " documento(s) guardado(s)." : ""}{result.vaultStored ? " " + result.vaultStored + " XML(s) completo(s) foram para o Cofre de Notas." : ""}</p>}
     {data && (data.documents.length === 0
       ? <p className="fiscal-dfe-empty">Nenhuma nota guardada ainda para esta empresa.</p>
       : <ul className="fiscal-dfe-list">{data.documents.map(d => <li key={d.nsu}>

@@ -1,13 +1,25 @@
 import * as https from "node:https";
-import { checkServerIdentity } from "node:tls";
+import { checkServerIdentity, rootCertificates } from "node:tls";
+import { SEFAZ_EXTRA_ROOTS } from "./sefaz-extra-roots";
 import type { SefazStatusResult } from "../../../lib/fiscal-sefaz-types";
 import { SEFAZ_STATUS_ENDPOINT, SEFAZ_STATUS_ACTION } from "../../../lib/fiscal-sefaz-types";
 import { parseSefazStatusResponse } from "../../../lib/fiscal-sefaz-protocol";
 
 export interface TlsMaterial { privateKeyPem: string; certificateChainPem: string }
 export class SefazTransportError extends Error {
-  constructor(readonly code: "BRIDGE_TIMEOUT" | "BRIDGE_TLS_ERROR" | "BRIDGE_HTTP_ERROR" | "BRIDGE_RESPONSE_LIMIT" | "BRIDGE_RESPONSE_ENCODING" | "BRIDGE_INVALID_RESPONSE") { super(code); this.name = "SefazTransportError"; }
+  /** detail: a Node system code (e.g. UNABLE_TO_VERIFY_LEAF_SIGNATURE) or an HTTP status, for the operational log only. */
+  constructor(readonly code: "BRIDGE_TIMEOUT" | "BRIDGE_TLS_ERROR" | "BRIDGE_HTTP_ERROR" | "BRIDGE_RESPONSE_LIMIT" | "BRIDGE_RESPONSE_ENCODING" | "BRIDGE_INVALID_RESPONSE", readonly detail = "") { super(code); this.name = "SefazTransportError"; }
 }
+/** Node's own error code, when it is a plain constant; never the message (which may echo server data). */
+export function systemCode(error: unknown): string {
+  const code = error && typeof error === "object" && "code" in error ? (error as { code: unknown }).code : undefined;
+  return typeof code === "string" && /^[A-Z0-9_]{2,64}$/.test(code) ? code : "";
+}
+/**
+ * Trust store for the SEFAZ endpoints: the public roots shipped with Node plus the extra roots in sefaz-extra-roots.ts.
+ * Passing `ca` replaces Node's default list, so both are always included.
+ */
+export const SEFAZ_TRUSTED_CA: string[] = [...rootCertificates, ...SEFAZ_EXTRA_ROOTS];
 export const STATUS_SOAP = '<?xml version="1.0" encoding="utf-8"?><soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body><nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeStatusServico4"><consStatServ xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><cUF>35</cUF><xServ>STATUS</xServ></consStatServ></nfeDadosMsg></soap12:Body></soap12:Envelope>';
 const MAX_RESPONSE = 64 * 1024, TIMEOUT_MS = 30_000;
 
@@ -15,7 +27,7 @@ const MAX_RESPONSE = 64 * 1024, TIMEOUT_MS = 30_000;
 export function createSefazTransport(requestImpl: typeof https.request = https.request) {
   return async (material: TlsMaterial): Promise<SefazStatusResult> => {
     const startedAt = Date.now(), endpoint = new URL(SEFAZ_STATUS_ENDPOINT);
-    const agent = new https.Agent({ keepAlive: false, maxSockets: 1, minVersion: "TLSv1.2", rejectUnauthorized: true });
+    const agent = new https.Agent({ keepAlive: false, maxSockets: 1, minVersion: "TLSv1.2", rejectUnauthorized: true, ca: SEFAZ_TRUSTED_CA });
     try {
       const xml = await new Promise<string>((resolve, reject) => {
         let settled = false, size = 0;

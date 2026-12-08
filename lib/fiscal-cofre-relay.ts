@@ -46,10 +46,14 @@ export async function verifyCofreRelay(master: string, body: string, time: strin
   return crypto.subtle.verify("HMAC", await relayMacKey(master), decode(signature), proofInput(body,time));
 }
 
-/** DF-e v2: the envelope key is domain-separated from status and from the legacy distribution contract. */
+/**
+ * DF-e v2: the envelope key is domain-separated from status, from the legacy distribution contract and per SEFAZ environment.
+ * The sealed context keeps the fixed status-service shape (environment "homologation"); the target environment travels in the
+ * HMAC-signed request body and selects the key, so an envelope sealed for one environment cannot be opened for the other.
+ */
 export const DFE_OPERATION = "cofre_dfe_v2";
-export async function sealDfeRequest(context: SefazBridgeContext, requestId: string, secret: SefazBridgeSecret, master: string, now = Date.now()) {
-  const derived = await derive(master, DFE_OPERATION + ":" + context.environment);
+export async function sealDfeRequest(context: SefazBridgeContext, target: "homologation" | "production", requestId: string, secret: SefazBridgeSecret, master: string, now = Date.now()) {
+  const derived = await derive(master, DFE_OPERATION + ":" + target);
   try { return JSON.stringify(await sealSefazRequest(context, requestId, secret, b64(derived), now)); }
   finally { derived.fill(0); }
 }
