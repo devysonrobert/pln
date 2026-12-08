@@ -16,7 +16,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { strFromU8, unzipSync } from "fflate";
@@ -47,6 +47,25 @@ function wrangler(params, { json = false } = {}) {
   if (!json) return result.stdout;
   const start = result.stdout.indexOf("[");
   return JSON.parse(result.stdout.slice(start));
+}
+
+const R2_ATTEMPTS = 6;
+
+function sleepMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** wrangler with retries: the R2 API answers intermittent 520 / "fetch failed" on long uploads. */
+function wranglerRetry(params) {
+  for (let attempt = 1; ; attempt += 1) {
+    try { return wrangler(params); }
+    catch (error) {
+      if (attempt >= R2_ATTEMPTS) throw error;
+      const wait = Math.min(60_000, 2_000 * 2 ** (attempt - 1));
+      console.log(`  falhou (tentativa ${attempt} de ${R2_ATTEMPTS}); nova tentativa em ${wait / 1000}s`);
+      sleepMs(wait);
+    }
+  }
 }
 
 function ident(name) {
@@ -178,12 +197,18 @@ async function main() {
   if (skipped.length) console.log(`Fora do escopo (não importadas): ${skipped.map(t => `${t.name} (${t.rows})`).join(", ")}`);
   if (!options.aplicar) { console.log("Modo conferência: nada foi gravado. Use --aplicar para importar."); return; }
 
+  // Progress lives next to the package (not in .migracao, which is recreated) so --somente-r2 resumes.
+  const progressFile = `${path.resolve(options.pacote).replace(/[\\/]+$/, "")}.r2-enviados${options.local ? "-local" : ""}.txt`;
   function putAllR2() {
+    const sent = new Set(existsSync(progressFile) ? readFileSync(progressFile, "utf8").split(/\r?\n/).filter(Boolean) : []);
+    if (sent.size) console.log(`R2: retomando, ${sent.size} arquivo(s) já enviados (${progressFile}).`);
     for (const [index, entry] of r2Index.entries()) {
+      if (sent.has(entry.key)) continue;
       console.log(`R2: ${index + 1} de ${r2Index.length}`);
       const put = ["r2", "object", "put", `${options.r2}/${entry.key}`, ...target, ...config, "--file", r2Files.get(entry.key)];
       if (entry.contentType) put.push("--content-type", entry.contentType);
-      wrangler(put);
+      wranglerRetry(put);
+      appendFileSync(progressFile, `${entry.key}\n`);
     }
   }
 

@@ -12,7 +12,7 @@ export const erpDestinations = [
   { id: "catalogs", label: "Catálogos", hint: "Designer · seleções de peças", icon: BookOpen },
   { id: "colors", label: "Tabelas de cores", hint: "Designer · cores e tecidos", icon: Palette },
   { id: "finance", label: "Financeiro", hint: "Contas a pagar e a receber", icon: WalletCards },
-  { id: "fiscal", label: "Fiscal", hint: "Homologação, documentos e histórico Planner", icon: FileCheck2 },
+  { id: "fiscal", label: "Fiscal", hint: "Cofre de Notas e impostos do mês", icon: FileCheck2 },
   { id: "import", label: "Importar acervo", hint: "Designer · planilha e fotos", icon: Upload },
   { id: "help", label: "Como usar", hint: "Ajuda e rotinas do ERP", icon: CircleHelp },
   { id: "indicators", label: "Indicadores", hint: "Visão por setor e mês de referência", icon: ChartNoAxesColumn },
