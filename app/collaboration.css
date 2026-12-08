@@ -55,3 +55,9 @@
 /* Desktop: botão do chat compacto para não cobrir ações do conteúdo; o rótulo abre ao passar o mouse ou focar. */
 @media(min-width:761px){.pln-chat-trigger{padding:13px;gap:0}.pln-chat-trigger span{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .18s ease,margin .18s ease}.pln-chat-trigger:hover span,.pln-chat-trigger:focus-visible span{max-width:140px;margin-left:9px}}
 @media(prefers-reduced-motion:reduce){.pln-chat-trigger span{transition:none}}
+/* Painel de setores enxuto: barra sem moldura, nota recolhida. */
+.pln-sector-toolbar{padding:0;border:0;background:none}
+.pln-sector-note{display:block;padding:0;border:0;background:none}
+.pln-sector-note summary{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:#52645d;font-size:12px;list-style:none}
+.pln-sector-note summary::-webkit-details-marker{display:none}
+.pln-sector-note[open] > div{margin-top:8px;max-width:820px}

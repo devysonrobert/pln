@@ -149,6 +149,8 @@ export default function InternalChat() {
   }
 
   const selected = directory?.people.find(person => person.employeeId === peerId);
+  // Sem chat provisionado ou sem acesso, o botão flutuante não aparece: nada de abrir só para ler "indisponível".
+  if (status !== "active" && !open) return null;
   return <div className="pln-chat no-print">
     {open && <section className="pln-chat-panel" aria-labelledby="pln-chat-title"
       onKeyDown={event => { if (event.key === "Escape") close(); }}>

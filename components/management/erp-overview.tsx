@@ -18,13 +18,15 @@ export const erpDestinations = [
   { id: "indicators", label: "Indicadores", hint: "Visão por setor e mês de referência", icon: ChartNoAxesColumn },
 ] as const;
 export type ErpDestination = typeof erpDestinations[number]["id"];
+/** Telas fora do menu (o Início já mostra os indicadores; a ajuda antiga foi retirada) também saem da busca. */
+const jumpDestinations = erpDestinations.filter(item => item.id !== "help" && item.id !== "indicators");
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function ErpJump({ onNavigate }: { onNavigate: (id: ErpDestination) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const results = erpDestinations.filter(item => normalize(query).trim().split(/\s+/).every(word => normalize(item.label + " " + item.hint).includes(word)));
+  const results = jumpDestinations.filter(item => normalize(query).trim().split(/\s+/).every(word => normalize(item.label + " " + item.hint).includes(word)));
   function open() {
     if (dialog.current?.open) { input.current?.focus(); return; }
     if (document.querySelector("dialog[open], [aria-modal='true']")) return;
@@ -57,6 +59,8 @@ export function ErpJump({ onNavigate }: { onNavigate: (id: ErpDestination) => vo
 }
 
 export function ErpOverview({ stats, failed, onNavigate, indicators }: { stats: CatalogStats | null; failed: boolean; onNavigate: (id: ErpDestination) => void; indicators?: ReactNode }) {
+  // Com o painel de setores, o Início mostra só ele: atalhos e notas repetiam o menu.
+  if (indicators) return <div className="erp-overview">{indicators}</div>;
   return <div className="erp-overview">
     {indicators ?? <section aria-labelledby="erp-metrics-title">
       <h2 id="erp-metrics-title">Acervo em números</h2>

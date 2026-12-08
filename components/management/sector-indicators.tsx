@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarChart3, CircleHelp, RefreshCw } from "lucide-react";
+import { CircleHelp, RefreshCw } from "lucide-react";
 import ShareSummary from "../collaboration/share-summary";
 import { sectorQueries, sectorResult, sectorSummary, type Sector } from "../../lib/sector-indicators";
 
@@ -48,9 +48,8 @@ export function SectorIndicators() {
 
   return <section className="pln-sector" aria-label="Indicadores por setor">
     <div className="pln-sector-toolbar">
-      <div className="pln-sector-intro"><span className="pln-sector-icon"><BarChart3 size={21} aria-hidden="true"/></span>
-        <div><h2>Visão por setor</h2><p>Carteira por entrega. Financeiro por vencimento. Os demais cartões mostram a posição atual.</p></div>
-      </div>
+      <h2 className="sr-only">Visão por setor</h2>
+      <p className="pln-sector-stamp" role="status">{complete && current ? (results.some(s => s.unavailable) ? "Consulta parcial em " : "Atualizado em ") + current.stamp : "Fontes respondidas: " + results.length + " de " + queries.length}</p>
       <div className="pln-sector-controls">
         <label>Mês de referência <input type="month" value={month}
           onChange={event => { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && event.target.value !== month) { setMonth(event.target.value); refresh(value => value + 1); } }}/></label>
@@ -60,7 +59,6 @@ export function SectorIndicators() {
         <ShareSummary summary={summary}/>
       </div>
     </div>
-    <p className="pln-sector-stamp" role="status">{complete && current ? (results.some(s => s.unavailable) ? "Consulta parcial em " : "Consulta concluída em ") + current.stamp : "Fontes respondidas: " + results.length + " de " + queries.length}</p>
     <div className="pln-sector-grid">
       {queries.map(([title, source]) => {
         const sector = current?.results[title];
@@ -74,8 +72,8 @@ export function SectorIndicators() {
         </article>;
       })}
     </div>
-    <aside className="pln-sector-note"><CircleHelp size={18} aria-hidden="true"/>
-      <div><strong>Como interpretar</strong><p>Carteira comercial: mês de entrega dentro da última posição importada, não histórico de posições. Contas a receber mostra os títulos lançados no ERP; Carteira a receber mostra a carteira importada (Carteira simples), só das notas selecionadas. Cadastro fiscal não comprova autorização de emissão. PCP, estoque físico e RH estão sem fonte integrada neste painel.</p></div>
-    </aside>
+    <details className="pln-sector-note"><summary><CircleHelp size={16} aria-hidden="true"/>Como ler estes números</summary>
+      <div><p>Carteira comercial: mês de entrega dentro da última posição importada, não histórico de posições. Contas a receber mostra os títulos lançados no ERP; Carteira a receber mostra a carteira importada (Carteira simples), só das notas selecionadas. Cadastro fiscal não comprova autorização de emissão. PCP, estoque físico e RH estão sem fonte integrada neste painel.</p></div>
+    </details>
   </section>;
 }

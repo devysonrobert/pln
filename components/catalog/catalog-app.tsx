@@ -1,7 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Search, Plus, SlidersHorizontal, LayoutGrid, List, ArrowLeft, ArrowRight, Upload, Download, Check, CheckCircle2, CircleHelp, BookOpen, Images, Shirt, ChevronLeft, ChevronRight, LoaderCircle, Camera, FolderOpen, FolderPlus, ListChecks, Info, Tag, Layers, X, Trash2, FileSpreadsheet, RotateCw, ArrowUpRight, BriefcaseBusiness, BarChart3, Palette, Pencil, Copy, WalletCards, FileCheck2, ChevronDown, PencilRuler, Home } from "lucide-react";
+import { Search, Plus, SlidersHorizontal, LayoutGrid, List, ArrowLeft, ArrowRight, Upload, Download, Check, CheckCircle2, BookOpen, Images, Shirt, ChevronLeft, ChevronRight, LoaderCircle, Camera, FolderOpen, FolderPlus, ListChecks, Info, Tag, Layers, X, Trash2, FileSpreadsheet, RotateCw, ArrowUpRight, BriefcaseBusiness, BarChart3, Palette, Pencil, Copy, WalletCards, FileCheck2, ChevronDown, PencilRuler, Home } from "lucide-react";
 import type { Product, ProductSearch, Catalog, CatalogDetail, CatalogStats } from "@/lib/catalog-types";
 import { api, errorText } from "@/lib/catalog-client";
 import { CATALOG_LIMITS, catalogSelectionFromProducts } from "@/lib/catalog-commercial";
@@ -37,14 +37,14 @@ function moduleForTab(tab: Tab): NavigationModule | null {
   return null;
 }
 const headings: Record<Tab, { title: string; subtitle: string }> = {
-  home: { title: "Visão geral", subtitle: "Acesse as rotinas da confecção e acompanhe cada setor na base correta." },
+  home: { title: "Visão geral", subtitle: "Resumo de todos os setores." },
   indicators: { title: "Indicadores", subtitle: "Acompanhe cada setor sem misturar carteira, contas e documentos fiscais." },
-  commercial: { title: "Vendas", subtitle: "Monte o atendimento com as peças do acervo. Propostas, catálogos e pedidos no mesmo fluxo." },
-  portfolio: { title: "Carteira", subtitle: "Vendidos, faturados e saldo a faturar. Acompanhe sua operação pelo mês de entrega." },
-  finance: { title: "Financeiro", subtitle: "Contas a pagar e a receber. Sua operação organizada por vencimento." },
+  commercial: { title: "Vendas", subtitle: "Clientes, propostas e pedidos." },
+  portfolio: { title: "Carteira", subtitle: "Vendido, faturado e saldo a faturar por mês de entrega." },
+  finance: { title: "Financeiro", subtitle: "Contas a receber e a pagar, por vencimento." },
   fiscal: { title: "Fiscal", subtitle: "Cofre de Notas e acompanhamento dos impostos do mês." },
-  references: { title: "Referências", subtitle: "Encontre suas peças e organize a próxima seleção." },
-  catalogs: { title: "Catálogos", subtitle: "Suas seleções de peças, organizadas por cliente." },
+  references: { title: "Referências", subtitle: "Peças, fotos e fichas do acervo." },
+  catalogs: { title: "Catálogos", subtitle: "Seleções de peças por cliente." },
   colors: { title: "Tabelas de cores", subtitle: "Cores, tecidos e seleções para cada apresentação." },
   import: { title: "Importar acervo", subtitle: "Adicione fotos ou uma planilha e revise tudo antes de importar." },
   help: { title: "Como usar", subtitle: "Do cadastro da primeira peça à apresentação para o cliente." },
@@ -244,15 +244,14 @@ export default function CatalogApp() {
   return <div className="app-shell erp-shell">
     <aside className="sidebar no-print">
       <button className="brand" onClick={() => navigate("home")} aria-label="PLN, visão geral"><Logo/><span className="brand-label">ERP PLN<span>Gestão têxtil</span></span></button>
-      <span className="sidebar-section">ESPAÇO DE TRABALHO</span>
       <nav className="main-nav" aria-label="Navegação principal">{renderNavigationItem("home")}{renderModule("commercial")}{renderModule("designer")}{renderNavigationItem("finance")}{renderNavigationItem("fiscal")}</nav>
-      <div className="sidebar-bottom">{renderNavigationItem("indicators")}{renderNavigationItem("import")}<button className={`nav-item help-nav ${tab === "help" ? "active" : ""}`} aria-label="Como usar" aria-current={tab === "help" ? "page" : undefined} onClick={() => navigate("help")}><CircleHelp size={19}/><span>Como usar</span></button><InstallApp/><div className="sidebar-footnote"><span className="small-dot"/>ESPAÇO PRIVADO</div></div>
+      <div className="sidebar-bottom"><InstallApp/></div>
     </aside>
     <div className="app-main">
-      <header className="topbar no-print"><nav className="breadcrumb" aria-label="Caminho da página"><FolderOpen size={16} aria-hidden="true"/><span>Operação PLN</span><ChevronRight size={13} aria-hidden="true"/>{activeModule && <><span>{navigationModules[activeModule].label}</span><ChevronRight size={13} aria-hidden="true"/></>}<strong aria-current="page">{catalogDetail ? "Catálogos" : tabs.find(item => item.id === tab)?.label || "Como usar"}</strong></nav><ErpJump onNavigate={navigate}/><div className="workspace-tag"><span className="workspace-avatar">PLN</span><span>Espaço PLN</span></div></header>
+      <header className="topbar no-print"><nav className="breadcrumb" aria-label="Caminho da página">{activeModule && <><span>{navigationModules[activeModule].label}</span><ChevronRight size={13} aria-hidden="true"/></>}<strong aria-current="page">{catalogDetail ? "Catálogos" : tabs.find(item => item.id === tab)?.label || "Como usar"}</strong></nav><ErpJump onNavigate={navigate}/></header>
       <main className={`content ${catalogDetail ? "catalog-content" : ""}`}>
-        {tab !== "colors" && <div className="page-heading no-print"><div><p className="eyebrow">{catalogDetail ? "CATÁLOGO POR CLIENTE" : (tab === "commercial" || tab === "portfolio") ? "GESTÃO COMERCIAL PLN" : tab === "finance" ? "GESTÃO FINANCEIRA PLN" : tab === "fiscal" ? "GESTÃO FISCAL PLN" : tab === "home" || tab === "indicators" ? "OPERAÇÃO PLN" : "DESIGNER PLN"}</p><h1 ref={headingRef} tabIndex={-1}>{title}</h1><p>{catalogDetail ? [catalogDetail.client, `${catalogDetail.itemCount} referência(s)`].filter(Boolean).join(" · ") : headings[tab].subtitle}</p></div><div className="heading-actions">{tab === "references" && <><button className="button secondary" onClick={() => navigate("import")}><Upload size={17}/>Importar</button><button className="button primary" onClick={() => setEditor("new")}><Plus size={18}/>Nova referência</button></>}{tab === "catalogs" && !catalogDetail && <button className="button primary" onClick={() => startCatalog()}><Plus size={18}/>Novo catálogo</button>}</div></div>}
-        {error && <div className="error-wrapper no-print"><ErrorNotice>{error}</ErrorNotice><div className="button-row"><button className="text-button" onClick={refreshAll}><RotateCw size={15}/>Tentar novamente</button>{error.includes("Entre com") && <a className="text-button" href="/signin-with-chatgpt?return_to=%2F" target="_top">Entrar com ChatGPT <ArrowUpRight size={15}/></a>}</div></div>}
+        {tab !== "colors" && <div className="page-heading no-print"><div>{catalogDetail && <p className="eyebrow">CATÁLOGO POR CLIENTE</p>}<h1 ref={headingRef} tabIndex={-1}>{title}</h1><p>{catalogDetail ? [catalogDetail.client, `${catalogDetail.itemCount} referência(s)`].filter(Boolean).join(" · ") : headings[tab].subtitle}</p></div><div className="heading-actions">{tab === "references" && <><button className="button secondary" onClick={() => navigate("import")}><Upload size={17}/>Importar</button><button className="button primary" onClick={() => setEditor("new")}><Plus size={18}/>Nova referência</button></>}{tab === "catalogs" && !catalogDetail && <button className="button primary" onClick={() => startCatalog()}><Plus size={18}/>Novo catálogo</button>}</div></div>}
+        {error && <div className="error-wrapper no-print"><ErrorNotice>{error}</ErrorNotice><div className="button-row"><button className="text-button" onClick={refreshAll}><RotateCw size={15}/>Tentar novamente</button></div></div>}
         {tab === "home" && <ErpOverview stats={stats} failed={statsFailed} onNavigate={navigate} indicators={<Suspense fallback={<Loading label="Abrindo indicadores."/>}><SectorIndicators/></Suspense>}/>}
         {(tab === "catalogs" || tab === "commercial") && catalogsState === "error" && <div className="erp-data-notice" role="status">Lista de catálogos indisponível nesta consulta.<button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></div>}
         {tab === "references" && <>

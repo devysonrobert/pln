@@ -93,3 +93,8 @@
 .erp-shell progress::-webkit-progress-bar { background:#e8ecf2; border-radius:999px; }
 .erp-shell progress::-webkit-progress-value { background:#2b3445; border-radius:999px; }
 .erp-shell progress::-moz-progress-bar { background:#2b3445; border-radius:999px; }
+/* Celular: com o menu enxuto, "Instalar aplicativo" vira só o ícone ao lado da marca, sem ocupar uma linha. */
+@media screen and (max-width:760px) {
+  .erp-shell .sidebar { position:relative; }
+  .erp-shell .sidebar-bottom:has(.install-nav),.erp-shell .sidebar-bottom { position:absolute; grid-row:auto; grid-column:auto; top:18px; right:14px; margin:0; padding:0; border:0; }
+}
