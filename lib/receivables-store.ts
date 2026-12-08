@@ -56,7 +56,7 @@ async function resolveCompanyMappings(owner: string, baseId: string | null, inpu
 }
 
 /** Most specific rule wins: title+type, title, note. A manual rule is company-specific. */
-function selectedSql(selectionId: string | null): { sql: string; params: unknown[] } {
+export function selectedSql(selectionId: string | null): { sql: string; params: unknown[] } {
   if (!selectionId) return { sql: "0", params: [] };
   return { sql: `COALESCE((SELECT CASE WHEN s.action='include' THEN 1 ELSE 0 END FROM receivables_selection_items s
     WHERE s.owner_id=t.owner_id AND s.selection_id=? AND s.note_key=t.note_key

@@ -12,6 +12,7 @@ import "./colors.css";
 import "./catalog-editorial.css";
 import "./catalog-controls.css";
 import "./erp-shell.css";
+import "./dashboard.css";
 
 export const metadata: Metadata = {
   title: "ERP PLN | Gestão têxtil",
