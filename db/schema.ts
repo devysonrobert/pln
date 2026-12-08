@@ -583,3 +583,62 @@ export const fiscalDfeDocuments = sqliteTable("fiscal_dfe_documents", {
   check("fiscal_dfe_document_schema_valid", sql`${table.schema} IN ('resNFe','procNFe','resEvento','procEventoNFe')`),
   check("fiscal_dfe_document_total_valid", sql`${table.totalCents} IS NULL OR (typeof(${table.totalCents})='integer' AND ${table.totalCents}>=0)`),
 ]);
+
+/**
+ * Cofre de Notas: every fiscal document of a company (NF-e, NFC-e, CT-e, NFS-e), whatever the source (SIEG, upload, DF-e).
+ * One row per company and document; the XML lives once in R2 (content-addressed by SHA-256). Values in integer cents.
+ */
+export const fiscalVaultDocuments = sqliteTable("fiscal_vault_documents", {
+  ownerId: text("owner_id").notNull(), id: text("id").notNull(), companyCnpj: text("company_cnpj").notNull(),
+  docType: text("doc_type").notNull(), docKey: text("doc_key").notNull(), number: text("number").notNull(), series: text("series").notNull().default(""),
+  issuedAt: text("issued_at").notNull(), issuedOn: text("issued_on").notNull(), environment: text("environment").notNull(), flow: text("flow").notNull(),
+  issuerDoc: text("issuer_doc").notNull(), issuerName: text("issuer_name").notNull().default(""),
+  recipientDoc: text("recipient_doc").notNull().default(""), recipientName: text("recipient_name").notNull().default(""),
+  takerDoc: text("taker_doc").notNull().default(""), takerName: text("taker_name").notNull().default(""),
+  totalCents: integer("total_cents"), operationType: text("operation_type"), status: text("status").notNull().default("authorized"), cancelledAt: text("cancelled_at"),
+  source: text("source").notNull(), objectKey: text("object_key").notNull(), xmlSha256: text("xml_sha256").notNull(), xmlBytes: integer("xml_bytes").notNull(),
+  createdBy: text("created_by").notNull(), createdAt: text("created_at").notNull(), updatedAt: text("updated_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.id] }),
+  uniqueIndex("fiscal_vault_documents_unique").on(table.ownerId, table.companyCnpj, table.docType, table.docKey),
+  index("fiscal_vault_documents_period").on(table.ownerId, table.companyCnpj, table.issuedOn),
+  index("fiscal_vault_documents_type_period").on(table.ownerId, table.companyCnpj, table.docType, table.issuedOn),
+  index("fiscal_vault_documents_key").on(table.ownerId, table.docKey),
+  check("fiscal_vault_document_type_valid", sql`${table.docType} IN ('nfe','nfce','cte','nfse')`),
+  check("fiscal_vault_document_flow_valid", sql`${table.flow} IN ('entrada','saida','terceiro')`),
+  check("fiscal_vault_document_status_valid", sql`${table.status} IN ('authorized','cancelled')`),
+  check("fiscal_vault_document_env_valid", sql`${table.environment} IN ('production','homologation')`),
+  check("fiscal_vault_document_source_valid", sql`${table.source} IN ('sieg','upload','dfe')`),
+  check("fiscal_vault_document_total_valid", sql`${table.totalCents} IS NULL OR (typeof(${table.totalCents})='integer' AND ${table.totalCents}>=0)`),
+  check("fiscal_vault_document_day_valid", sql`${table.issuedOn} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
+]);
+/** Registered events (cancellation etc.). Kept even when the document has not arrived yet; status is applied when it does. */
+export const fiscalVaultEvents = sqliteTable("fiscal_vault_events", {
+  ownerId: text("owner_id").notNull(), docType: text("doc_type").notNull(), docKey: text("doc_key").notNull(), eventType: text("event_type").notNull(),
+  protocol: text("protocol").notNull(), eventAt: text("event_at").notNull(), source: text("source").notNull(), objectKey: text("object_key").notNull(),
+  xmlSha256: text("xml_sha256").notNull(), createdAt: text("created_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.docType, table.docKey, table.eventType, table.protocol] }),
+  check("fiscal_vault_event_type_valid", sql`${table.docType} IN ('nfe','cte')`),
+]);
+/** Capture position per company, source and document type (the "fila de captura"). */
+export const fiscalVaultSync = sqliteTable("fiscal_vault_sync", {
+  ownerId: text("owner_id").notNull(), companyCnpj: text("company_cnpj").notNull(), source: text("source").notNull(), docType: text("doc_type").notNull(),
+  nextDay: text("next_day").notNull(), skip: integer("skip").notNull().default(0), lastRunAt: text("last_run_at"), lastState: text("last_state").notNull().default("idle"),
+  lastMessage: text("last_message").notNull().default(""), stored: integer("stored").notNull().default(0), updatedAt: text("updated_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.companyCnpj, table.source, table.docType] }),
+  check("fiscal_vault_sync_state_valid", sql`${table.lastState} IN ('idle','ok','partial','error')`),
+  check("fiscal_vault_sync_day_valid", sql`${table.nextDay} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`),
+]);
+/** History of capture runs and uploads: what arrived, what was new, what was refused and why. */
+export const fiscalVaultRuns = sqliteTable("fiscal_vault_runs", {
+  ownerId: text("owner_id").notNull(), id: text("id").notNull(), companyCnpj: text("company_cnpj").notNull(), source: text("source").notNull(),
+  startedAt: text("started_at").notNull(), finishedAt: text("finished_at"), state: text("state").notNull(), received: integer("received").notNull().default(0),
+  stored: integer("stored").notNull().default(0), duplicates: integer("duplicates").notNull().default(0), rejected: integer("rejected").notNull().default(0),
+  message: text("message").notNull().default(""), createdBy: text("created_by").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.id] }),
+  index("fiscal_vault_runs_company_date").on(table.ownerId, table.companyCnpj, table.startedAt),
+  check("fiscal_vault_run_state_valid", sql`${table.state} IN ('running','ok','partial','error')`),
+]);

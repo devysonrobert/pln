@@ -7,6 +7,7 @@ import { FISCAL_STATES, type FiscalCompany, type FiscalCompanyCommand, type Fisc
 import { Modal } from "@/components/catalog/ui";
 import FinanceWorkspace from "@/components/finance/finance-workspace";
 import FiscalDfe from "./fiscal-dfe";
+import FiscalVault from "./fiscal-vault";
 import FiscalCertificateDialog from "@/components/fiscal/fiscal-certificate-dialog";
 import FiscalSefazDialog from "@/components/fiscal/fiscal-sefaz-dialog";
 import FiscalTaxMonth from "@/components/fiscal/fiscal-tax-month";
@@ -95,15 +96,19 @@ export default function FiscalWorkspace({ onToast, onBusyChange, onDirtyChange }
         <button type="button" className={tab === "taxes" ? "active" : ""} aria-current={tab === "taxes" ? "page" : undefined} disabled={busy} onClick={() => navigate("taxes")}><Calculator size={18}/>Impostos do mês</button>
         <button type="button" className={"fiscal-tab-secondary" + (tab === "companies" ? " active" : "")} aria-current={tab === "companies" ? "page" : undefined} disabled={busy} onClick={() => navigate("companies")}><KeyRound size={17}/>Empresas e certificados</button>
       </nav>
-      {<label className="fiscal-company-select"><Building2 size={17}/><span className="sr-only">Empresa dos documentos fiscais</span><select value={selectedCnpj} disabled={busy || (loading && !companies.length)} onChange={event => selectCompany(event.target.value)}><option value="">{tab === "taxes" ? "Selecione a empresa" : "Todas as empresas"}</option>{activeCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}{archivedCompanies.length > 0 && <optgroup label="Empresas arquivadas">{archivedCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}</optgroup>}</select></label>}
+      {<label className="fiscal-company-select"><Building2 size={17}/><span className="sr-only">Empresa dos documentos fiscais</span><select value={selectedCnpj} disabled={busy || (loading && !companies.length)} onChange={event => selectCompany(event.target.value)}><option value="">{tab === "companies" ? "Todas as empresas" : "Selecione a empresa"}</option>{activeCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}{archivedCompanies.length > 0 && <optgroup label="Empresas arquivadas">{archivedCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}</optgroup>}</select></label>}
     </div>
     {error && <div className="fiscal-error" role="alert"><AlertCircle size={19}/><div><strong>Não foi possível atualizar as empresas.</strong><p>{error}</p></div><button type="button" className="button secondary" disabled={loading || busy} onClick={() => setGeneration(value => value + 1)}>Tentar novamente</button></div>}
     
     {tab === "vault" ? <>
-      <header className="fiscal-heading"><div><h2>Cofre de Notas</h2><p>Todas as NF-e de entrada e saída da empresa, guardadas com o XML original. Daqui saem os impostos do mês.</p></div></header>
-      <FiscalDfe key={selectedCompany?.id || "choose-company"} company={selectedCompany}/>
-      {selectedCompany && <div className="fiscal-selected-context"><span><strong>{selectedCompany.tradeName || selectedCompany.legalName}</strong>{cnpjLabel(selectedCompany.cnpj)} · {selectedCompany.state}{!selectedCompany.active && " · Arquivada"}</span><button type="button" className="fiscal-text-button" onClick={() => { if (canNavigate()) { setDocumentDirty(false); setTab("companies"); } }}>Certificado e conexão<ChevronRight size={14}/></button></div>}
-      <FinanceWorkspace key={selectedCnpj || "all-companies"} mode="documents" companyCnpj={selectedCnpj || undefined} onToast={onToast} onBusyChange={setDocumentBusy} onDirtyChange={setDocumentDirty}/>
+      <FiscalVault key={selectedCompany?.id || "choose-company"} company={selectedCompany}/>
+      <details className="fiscal-vault-more"><summary>Captura direta na SEFAZ (homologação)</summary>
+        <FiscalDfe key={selectedCompany?.id || "choose-company"} company={selectedCompany}/>
+      </details>
+      <details className="fiscal-vault-more"><summary>Notas lançadas no financeiro</summary>
+        {selectedCompany && <div className="fiscal-selected-context"><span><strong>{selectedCompany.tradeName || selectedCompany.legalName}</strong>{cnpjLabel(selectedCompany.cnpj)} · {selectedCompany.state}{!selectedCompany.active && " · Arquivada"}</span><button type="button" className="fiscal-text-button" onClick={() => { if (canNavigate()) { setDocumentDirty(false); setTab("companies"); } }}>Certificado e conexão<ChevronRight size={14}/></button></div>}
+        <FinanceWorkspace key={selectedCnpj || "all-companies"} mode="documents" companyCnpj={selectedCnpj || undefined} onToast={onToast} onBusyChange={setDocumentBusy} onDirtyChange={setDocumentDirty}/>
+      </details>
     </> : tab === "taxes" ? <FiscalTaxMonth key={selectedCompany?.id || "choose-company"} company={selectedCompany}/> : <>
       <header className="fiscal-heading"><div><h2>Empresas e certificados</h2><p>Organize cada CNPJ e acompanhe a preparação da sua conexão fiscal.</p></div><div className="fiscal-actions"><button type="button" className="button secondary" disabled={loading || busy} onClick={() => setGeneration(value => value + 1)} aria-label="Atualizar empresas"><RefreshCw size={16} className={loading ? "spin" : ""}/><span>Atualizar</span></button><button type="button" className="button primary" disabled={busy} onClick={() => setDialog({ kind: "edit", company: null })}><Plus size={17}/>Nova empresa</button></div></header>
       <section className="fiscal-connection-note"><span className="fiscal-connection-icon"><ShieldCheck size={23}/></span><div><strong>Do certificado à conexão fiscal</strong><p>Vincule o A1 ao CNPJ correspondente e acompanhe o teste de conexão com a SEFAZ-SP em homologação.</p></div><button type="button" className="button secondary" disabled={busy} onClick={() => setDialog({ kind: "requirements", company: selectedCompany })}>Ver requisitos<ChevronRight size={15}/></button></section>
