@@ -75,7 +75,7 @@ export function SectorIndicators() {
       })}
     </div>
     <aside className="pln-sector-note"><CircleHelp size={18} aria-hidden="true"/>
-      <div><strong>Como interpretar</strong><p>Carteira: mês de entrega dentro da última posição importada, não histórico de posições. Títulos não incluem a carteira importada de recebíveis/FIDC. Cadastro fiscal não comprova autorização de emissão. PCP, estoque físico e RH estão sem fonte integrada neste painel.</p></div>
+      <div><strong>Como interpretar</strong><p>Carteira comercial: mês de entrega dentro da última posição importada, não histórico de posições. Contas a receber mostra os títulos lançados no ERP; Carteira a receber mostra a carteira importada (Carteira simples), só das notas selecionadas. Cadastro fiscal não comprova autorização de emissão. PCP, estoque físico e RH estão sem fonte integrada neste painel.</p></div>
     </aside>
   </section>;
 }
