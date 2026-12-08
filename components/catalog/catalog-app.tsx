@@ -42,7 +42,7 @@ const headings: Record<Tab, { title: string; subtitle: string }> = {
   commercial: { title: "Vendas", subtitle: "Monte o atendimento com as peças do acervo. Propostas, catálogos e pedidos no mesmo fluxo." },
   portfolio: { title: "Carteira", subtitle: "Vendidos, faturados e saldo a faturar. Acompanhe sua operação pelo mês de entrega." },
   finance: { title: "Financeiro", subtitle: "Contas a pagar e a receber. Sua operação organizada por vencimento." },
-  fiscal: { title: "Fiscal", subtitle: "Notas de entrada e saída, empresas e conexões fiscais em um só lugar." },
+  fiscal: { title: "Fiscal", subtitle: "Cofre de Notas e acompanhamento dos impostos do mês." },
   references: { title: "Referências", subtitle: "Encontre suas peças e organize a próxima seleção." },
   catalogs: { title: "Catálogos", subtitle: "Suas seleções de peças, organizadas por cliente." },
   colors: { title: "Tabelas de cores", subtitle: "Cores, tecidos e seleções para cada apresentação." },
