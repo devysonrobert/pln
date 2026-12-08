@@ -71,7 +71,7 @@ node scripts/migration/importar.mjs --pacote C:\privado\pln-migracao-XXXX.zip --
 
 O primeiro comando só valida o pacote (linhas por tabela, SHA-256 de cada arquivo). O segundo grava e recusa rodar se o destino já tiver dados.
 
-**Pacote acima de 2 GB** (o de 08/12/2026 tem 5,9 GB): o Node não lê o zip de uma vez, e o zip gerado no navegador passa de 4 GiB sem zip64 (offsets truncados; o Explorer/.NET recusa). Extraia para uma pasta local fora do OneDrive com um leitor que corrija os offsets e confira o CRC, e passe a pasta: `--pacote C:\privado\pln-migracao-XXXX\`. Se a gravação no R2 parar no meio, rode de novo com `--aplicar --somente-r2` (regrava só os arquivos; o D1 não é tocado).
+**Pacote acima de 2 GB** (o de 08/12/2026 tem 5,9 GB): o Node não lê o zip de uma vez, e o zip gerado no navegador passa de 4 GiB sem zip64 (offsets truncados; o Explorer/.NET recusa). Extraia para uma pasta local fora do OneDrive com um leitor que corrija os offsets e confira o CRC, e passe a pasta: `--pacote C:\privado\pln-migracao-XXXX\`. Cada envio ao R2 tem até 6 tentativas, e o progresso fica em `<pacote>.r2-enviados.txt`, ao lado do pacote. Se a gravação parar no meio, rode de novo com `--aplicar --somente-r2`: retoma de onde parou, sem tocar no D1. Para importar o mesmo pacote num bucket novo, apague esse arquivo antes.
 
 Para conferir um pacote grande em `/migracao`, selecione juntos `manifest.json` e `r2/index.json` da pasta extraída.
 
