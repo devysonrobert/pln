@@ -55,6 +55,12 @@ export function canonicalCompany(value: string): string {
   const clean = value.trim().toUpperCase().replace(/^0+/, "");
   return clean || (value.trim() ? "0" : "");
 }
+/** Representante sem o código do Systêxtil: "00253 - FULANO" → "FULANO". Uma exportação traz o código e a outra não. */
+export function representativeName(value: string): string {
+  return value.trim().replace(/^\d+\s+-\s+/, "").trim();
+}
+const representativeSql = (expr: string) => `(CASE WHEN instr(${expr}, ' - ') > 1 AND ltrim(substr(${expr}, 1, instr(${expr}, ' - ') - 1), '0123456789') = ''
+  THEN trim(substr(${expr}, instr(${expr}, ' - ') + 3)) ELSE trim(${expr}) END)`;
 const companySql = (column: string) => `(CASE WHEN ltrim(upper(trim(${column})),'0')='' THEN '0' ELSE ltrim(upper(trim(${column})),'0') END)`;
 
 export function dashboardFilters(input: Record<string, unknown>): Pinned["filters"] {
@@ -70,7 +76,7 @@ export function dashboardFilters(input: Record<string, unknown>): Pinned["filter
   return {
     from, to, scope, finScope, q, aging: (aging || undefined) as DashboardAging | undefined,
     company: company ? canonicalCompany(company) : "", group: normalizePortfolioText(text(input.group, "grupo econômico", 240)),
-    representative: text(input.representative, "representante", 240), reference: text(input.reference, "referência", 100),
+    representative: representativeName(text(input.representative, "representante", 240)), reference: text(input.reference, "referência", 100),
     collection: text(input.collection, "coleção", 240),
   };
 }
@@ -125,7 +131,7 @@ function commercialWhere(owner: string, p: Pinned): Clause & { ignored: string[]
   if (f.reference) { clauses.push("r.reference = ? COLLATE NOCASE"); params.push(f.reference); }
   if (f.collection) { clauses.push("r.collection = ?"); params.push(f.collection); }
   // O representante não tem coluna própria na carteira: vem da linha original do Systêxtil.
-  if (f.representative) { clauses.push("json_extract(r.row_json, '$.raw.NOME_REPRESENTANTE') = ?"); params.push(f.representative); }
+  if (f.representative) { clauses.push(`${representativeSql("json_extract(r.row_json, '$.raw.NOME_REPRESENTANTE')")} = ?`); params.push(f.representative); }
   for (const term of portfolioSearchTerms(f.q ?? "")) { clauses.push("instr(r.search_text, ?) > 0"); params.push(term); }
   return { sql: clauses.join(" AND "), params, ignored: f.aging ? ["situação de vencimento"] : [] };
 }
@@ -201,7 +207,7 @@ function financeChosen(owner: string, p: Pinned): Clause & { ignored: string[] }
   if (f.to) { clauses.push("t.effective_due_on <= ?"); params.push(monthEnd(f.to)); }
   if (f.company) { clauses.push(`${companySql("t.company_code")} = ?`); params.push(f.company); }
   if (f.group) { clauses.push("t.economic_group_key = ?"); params.push(f.group); }
-  if (f.representative) { clauses.push("t.representative = ?"); params.push(f.representative); }
+  if (f.representative) { clauses.push(`${representativeSql("t.representative")} = ?`); params.push(f.representative); }
   if (f.aging) { const a = agingClause(f.aging, p.today); clauses.push(a.sql); params.push(...a.params); }
   for (const term of normalizeReceivableText(f.q ?? "").split(/\s+/).filter(Boolean).slice(0, 12)) { clauses.push("instr(t.search_text, ?) > 0"); params.push(term); }
   const selected = selectedSql(f.finScope === "selected" ? p.finance?.selectionId ?? null : null);
@@ -221,7 +227,7 @@ async function financeOverview(owner: string, p: Pinned): Promise<DashboardFinan
     const bucket = `CASE WHEN d < ? THEN 'over60' WHEN d < ? THEN 'over30' WHEN d < ? THEN 'over1' WHEN d <= ? THEN 'next7'
       WHEN d <= ? THEN 'next30' WHEN d <= ? THEN 'next60' ELSE 'later' END`;
     const result = await db().prepare(`${c.sql}, m AS MATERIALIZED (
-        SELECT t.effective_due_on AS d, t.balance_cents AS b, t.economic_group_key, t.economic_group, t.representative
+        SELECT t.effective_due_on AS d, t.balance_cents AS b, t.economic_group_key, t.economic_group, ${representativeSql("t.representative")} AS representative
         FROM chosen t WHERE t.selected = 1)
       SELECT 'total' AS kind, '' AS key, '' AS label, COALESCE(SUM(b), 0) AS v1, COALESCE(SUM(CASE WHEN d < ? THEN b ELSE 0 END), 0) AS v2,
         COALESCE(SUM(CASE WHEN d >= ? AND d <= ? THEN b ELSE 0 END), 0) AS v3, COALESCE(SUM(CASE WHEN d >= ? AND d <= ? THEN b ELSE 0 END), 0) AS v4,
@@ -324,7 +330,7 @@ export async function getDashboardFacets(owner: string): Promise<DashboardFacets
       positions: base,
       companies: mergeOptions([list(0), list(1)], canonicalCompany),
       groups: mergeOptions([list(2), list(3)]),
-      representatives: mergeOptions([list(4), list(5)]),
+      representatives: mergeOptions([list(4), list(5)].map(items => items.map(item => ({ value: representativeName(String(item.value)), label: representativeName(String(item.label)) })))),
       references: mergeOptions([list(6)]), collections: mergeOptions([list(7)]),
     };
   });
