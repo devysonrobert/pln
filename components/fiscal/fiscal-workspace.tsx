@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AlertCircle, Archive, Building2, Check, ChevronRight, FileText, FlaskConical, Info, KeyRound, LoaderCircle, LockKeyhole, Pencil, Plus, RefreshCw, RotateCcw, Search, ShieldCheck, X } from "lucide-react";
+import { AlertCircle, Archive, Calculator, Building2, Check, ChevronRight, FileText, FlaskConical, Info, KeyRound, LoaderCircle, LockKeyhole, Pencil, Plus, RefreshCw, RotateCcw, Search, ShieldCheck, X } from "lucide-react";
 import { api, errorText } from "@/lib/catalog-client";
 import { FISCAL_STATES, type FiscalCompany, type FiscalCompanyCommand, type FiscalCompanyCommandResult, type FiscalCompaniesResult, type FiscalState } from "@/lib/fiscal-types";
 import { Modal } from "@/components/catalog/ui";
@@ -12,6 +12,7 @@ import FiscalPlnPresets from "@/components/fiscal/fiscal-pln-presets";
 import FiscalPlannerHistory from "@/components/fiscal/fiscal-planner-history";
 import FiscalCertificateDialog from "@/components/fiscal/fiscal-certificate-dialog";
 import FiscalSefazDialog from "@/components/fiscal/fiscal-sefaz-dialog";
+import FiscalTaxMonth from "@/components/fiscal/fiscal-tax-month";
 
 type Props = { onToast: (message: string) => void; onBusyChange?: (busy: boolean) => void; onDirtyChange?: (dirty: boolean) => void };
 type DialogState = { kind: "edit"; company: FiscalCompany | null } | { kind: "archive"; company: FiscalCompany } | { kind: "requirements"; company?: FiscalCompany } | { kind: "certificate"; company: FiscalCompany } | { kind: "sefaz"; company: FiscalCompany };
@@ -25,7 +26,7 @@ function cnpjLabel(value: string) {
 }
 
 export default function FiscalWorkspace({ onToast, onBusyChange, onDirtyChange }: Props) {
-  const [tab, setTab] = useState<"documents" | "companies" | "billing-test" | "pln-presets" | "planner-history" | "vault">("documents");
+  const [tab, setTab] = useState<"documents" | "taxes" | "companies" | "billing-test" | "pln-presets" | "planner-history" | "vault">("documents");
   const [selectedCnpj, setSelectedCnpj] = useState("");
   const [companies, setCompanies] = useState<FiscalCompany[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,20 +96,21 @@ export default function FiscalWorkspace({ onToast, onBusyChange, onDirtyChange }
     <div className="fiscal-toolbar">
       <nav className="fiscal-tabs" aria-label="Áreas do fiscal">
         <button type="button" className={tab === "documents" ? "active" : ""} aria-current={tab === "documents" ? "page" : undefined} disabled={busy} onClick={() => navigate("documents")}><FileText size={18}/>Documentos</button>
+        <button type="button" className={tab === "taxes" ? "active" : ""} aria-current={tab === "taxes" ? "page" : undefined} disabled={busy} onClick={() => navigate("taxes")}><Calculator size={18}/>Impostos do mês</button>
         <button type="button" className={tab === "companies" ? "active" : ""} aria-current={tab === "companies" ? "page" : undefined} disabled={busy} onClick={() => navigate("companies")}><Building2 size={18}/>Empresas e certificados</button>
         <button type="button" className={tab === "billing-test" ? "active" : ""} aria-current={tab === "billing-test" ? "page" : undefined} disabled={busy} onClick={() => navigate("billing-test")}><FlaskConical size={18}/>Faturamento · teste</button>
         <button type="button" className={tab === "pln-presets" ? "active" : ""} aria-current={tab === "pln-presets" ? "page" : undefined} disabled={busy} onClick={() => navigate("pln-presets")}><ShieldCheck size={18}/>Parâmetros PLN</button>
         <button type="button" className={tab === "planner-history" ? "active" : ""} aria-current={tab === "planner-history" ? "page" : undefined} disabled={busy} onClick={() => navigate("planner-history")}><Archive size={18}/>Histórico Planner</button>
         <button type="button" className={tab === "vault" ? "active" : ""} aria-current={tab === "vault" ? "page" : undefined} disabled={busy} onClick={() => navigate("vault")}><Archive size={18}/>Cofre de Notas</button>
       </nav>
-      {tab !== "pln-presets" && tab !== "planner-history" && <label className="fiscal-company-select"><Building2 size={17}/><span className="sr-only">Empresa dos documentos fiscais</span><select value={selectedCnpj} disabled={busy || (loading && !companies.length)} onChange={event => selectCompany(event.target.value)}><option value="">{tab === "billing-test" ? "Empresa de teste · sem CNPJ" : tab === "vault" ? "Selecione a empresa" : "Todas as empresas"}</option>{activeCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}{archivedCompanies.length > 0 && <optgroup label="Empresas arquivadas">{archivedCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}</optgroup>}</select></label>}
+      {tab !== "pln-presets" && tab !== "planner-history" && <label className="fiscal-company-select"><Building2 size={17}/><span className="sr-only">Empresa dos documentos fiscais</span><select value={selectedCnpj} disabled={busy || (loading && !companies.length)} onChange={event => selectCompany(event.target.value)}><option value="">{tab === "billing-test" ? "Empresa de teste · sem CNPJ" : tab === "vault" || tab === "taxes" ? "Selecione a empresa" : "Todas as empresas"}</option>{activeCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}{archivedCompanies.length > 0 && <optgroup label="Empresas arquivadas">{archivedCompanies.map(company => <option key={company.id} value={company.cnpj}>{company.tradeName || company.legalName} · {cnpjLabel(company.cnpj)}</option>)}</optgroup>}</select></label>}
     </div>
     {error && <div className="fiscal-error" role="alert"><AlertCircle size={19}/><div><strong>Não foi possível atualizar as empresas.</strong><p>{error}</p></div><button type="button" className="button secondary" disabled={loading || busy} onClick={() => setGeneration(value => value + 1)}>Tentar novamente</button></div>}
     {(tab === "documents" || tab === "vault") && <FiscalDistribution key={selectedCompany?.id || "choose-company"} company={selectedCompany}/>}
     {tab === "documents" ? <>
       {selectedCompany && <div className="fiscal-selected-context"><span><strong>{selectedCompany.tradeName || selectedCompany.legalName}</strong>{cnpjLabel(selectedCompany.cnpj)} · {selectedCompany.state}{!selectedCompany.active && " · Arquivada"}</span><button type="button" className="fiscal-text-button" onClick={() => { if (canNavigate()) { setDocumentDirty(false); setTab("companies"); } }}>Ver empresa<ChevronRight size={14}/></button></div>}
       <FinanceWorkspace key={selectedCnpj || "all-companies"} mode="documents" companyCnpj={selectedCnpj || undefined} onToast={onToast} onBusyChange={setDocumentBusy} onDirtyChange={setDocumentDirty}/>
-    </> : tab === "vault" ? null : tab === "planner-history" ? <FiscalPlannerHistory/> : tab === "pln-presets" ? <FiscalPlnPresets/> : tab === "billing-test" ? <FiscalBillingSandbox key={selectedCnpj || "test-company"} company={selectedCompany} onToast={onToast} onDirtyChange={setBillingDirty}/> : <>
+    </> : tab === "taxes" ? <FiscalTaxMonth key={selectedCompany?.id || "choose-company"} company={selectedCompany}/> : tab === "vault" ? null : tab === "planner-history" ? <FiscalPlannerHistory/> : tab === "pln-presets" ? <FiscalPlnPresets/> : tab === "billing-test" ? <FiscalBillingSandbox key={selectedCnpj || "test-company"} company={selectedCompany} onToast={onToast} onDirtyChange={setBillingDirty}/> : <>
       <header className="fiscal-heading"><div><h2>Empresas e certificados</h2><p>Organize cada CNPJ e acompanhe a preparação da sua conexão fiscal.</p></div><div className="fiscal-actions"><button type="button" className="button secondary" disabled={loading || busy} onClick={() => setGeneration(value => value + 1)} aria-label="Atualizar empresas"><RefreshCw size={16} className={loading ? "spin" : ""}/><span>Atualizar</span></button><button type="button" className="button primary" disabled={busy} onClick={() => setDialog({ kind: "edit", company: null })}><Plus size={17}/>Nova empresa</button></div></header>
       <section className="fiscal-connection-note"><span className="fiscal-connection-icon"><ShieldCheck size={23}/></span><div><strong>Do certificado à conexão fiscal</strong><p>Vincule o A1 ao CNPJ correspondente e acompanhe o teste de conexão com a SEFAZ-SP em homologação.</p></div><button type="button" className="button secondary" disabled={busy} onClick={() => setDialog({ kind: "requirements", company: selectedCompany })}>Ver requisitos<ChevronRight size={15}/></button></section>
       <div className="fiscal-company-filters"><label className="fiscal-search"><Search size={17}/><span className="sr-only">Buscar empresa</span><input id="fiscal-company-search" name="fiscal-company-search" type="search" autoComplete="off" value={query} maxLength={160} placeholder="Buscar razão social, fantasia ou CNPJ…" onChange={event => setQuery(event.target.value)}/>{query && <button type="button" aria-label="Limpar busca de empresas" onClick={() => setQuery("")}><X size={15}/></button>}</label><label className="fiscal-checkbox"><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.target.checked)}/>Mostrar arquivadas</label><span className="fiscal-result-count">{visibleCompanies.length} empresa(s)</span></div>

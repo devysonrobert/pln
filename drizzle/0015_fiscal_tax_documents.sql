@@ -1,0 +1,31 @@
+CREATE TABLE `fiscal_tax_documents` (
+	`owner_id` text NOT NULL,
+	`document_id` text NOT NULL,
+	`company_cnpj` text NOT NULL,
+	`xml_sha256` text NOT NULL,
+	`extractor_version` integer NOT NULL,
+	`issued_on` text NOT NULL,
+	`status` text NOT NULL,
+	`error_code` text,
+	`flow` text,
+	`purpose` text,
+	`products_cents` integer DEFAULT 0 NOT NULL,
+	`invoice_cents` integer DEFAULT 0 NOT NULL,
+	`icms_base_cents` integer DEFAULT 0 NOT NULL,
+	`icms_cents` integer DEFAULT 0 NOT NULL,
+	`icms_st_cents` integer DEFAULT 0 NOT NULL,
+	`fcp_cents` integer DEFAULT 0 NOT NULL,
+	`fcp_st_cents` integer DEFAULT 0 NOT NULL,
+	`ipi_cents` integer DEFAULT 0 NOT NULL,
+	`ipi_devol_cents` integer DEFAULT 0 NOT NULL,
+	`pis_cents` integer DEFAULT 0 NOT NULL,
+	`cofins_cents` integer DEFAULT 0 NOT NULL,
+	`detail_json` text NOT NULL,
+	`extracted_at` text NOT NULL,
+	PRIMARY KEY(`owner_id`, `document_id`),
+	CONSTRAINT "fiscal_tax_document_status_valid" CHECK(("fiscal_tax_documents"."status"='ok' AND "fiscal_tax_documents"."error_code" IS NULL AND "fiscal_tax_documents"."flow" IN ('saida','entrada') AND "fiscal_tax_documents"."purpose" IN ('1','2','3','4')) OR ("fiscal_tax_documents"."status"='error' AND "fiscal_tax_documents"."error_code" IS NOT NULL)),
+	CONSTRAINT "fiscal_tax_document_money_valid" CHECK(typeof("fiscal_tax_documents"."icms_cents")='integer' AND typeof("fiscal_tax_documents"."icms_st_cents")='integer' AND typeof("fiscal_tax_documents"."ipi_cents")='integer' AND typeof("fiscal_tax_documents"."pis_cents")='integer' AND typeof("fiscal_tax_documents"."cofins_cents")='integer' AND "fiscal_tax_documents"."icms_cents">=0 AND "fiscal_tax_documents"."icms_st_cents">=0 AND "fiscal_tax_documents"."ipi_cents">=0 AND "fiscal_tax_documents"."pis_cents">=0 AND "fiscal_tax_documents"."cofins_cents">=0),
+	CONSTRAINT "fiscal_tax_document_detail_valid" CHECK(json_valid("fiscal_tax_documents"."detail_json"))
+);
+--> statement-breakpoint
+CREATE INDEX `fiscal_tax_documents_owner_company_date` ON `fiscal_tax_documents` (`owner_id`,`company_cnpj`,`issued_on`);

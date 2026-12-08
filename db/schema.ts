@@ -515,3 +515,25 @@ export const fiscalConnectorActivations = sqliteTable("fiscal_connector_activati
   check("fiscal_connector_activation_envelope_valid", sql`json_valid(${table.envelopeJson}) AND length(CAST(${table.envelopeJson} AS BLOB))<=8192`),
   check("fiscal_connector_activation_hashes_valid", sql`length(${table.envelopeSha256})=64 AND length(${table.publicKeyFingerprintSha256})=64`),
 ]);
+
+/**
+ * Derived cache of the tax amounts stated in each imported NF-e XML (finance_documents.original_xml).
+ * Rebuildable at any time: a row is valid only while xml_sha256 and extractor_version match the source.
+ */
+export const fiscalTaxDocuments = sqliteTable("fiscal_tax_documents", {
+  ownerId: text("owner_id").notNull(), documentId: text("document_id").notNull(), companyCnpj: text("company_cnpj").notNull(),
+  xmlSha256: text("xml_sha256").notNull(), extractorVersion: integer("extractor_version").notNull(), issuedOn: text("issued_on").notNull(),
+  status: text("status").notNull(), errorCode: text("error_code"), flow: text("flow"), purpose: text("purpose"),
+  productsCents: integer("products_cents").notNull().default(0), invoiceCents: integer("invoice_cents").notNull().default(0),
+  icmsBaseCents: integer("icms_base_cents").notNull().default(0), icmsCents: integer("icms_cents").notNull().default(0),
+  icmsStCents: integer("icms_st_cents").notNull().default(0), fcpCents: integer("fcp_cents").notNull().default(0),
+  fcpStCents: integer("fcp_st_cents").notNull().default(0), ipiCents: integer("ipi_cents").notNull().default(0),
+  ipiDevolCents: integer("ipi_devol_cents").notNull().default(0), pisCents: integer("pis_cents").notNull().default(0),
+  cofinsCents: integer("cofins_cents").notNull().default(0), detailJson: text("detail_json").notNull(), extractedAt: text("extracted_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.documentId] }),
+  index("fiscal_tax_documents_owner_company_date").on(table.ownerId, table.companyCnpj, table.issuedOn),
+  check("fiscal_tax_document_status_valid", sql`(${table.status}='ok' AND ${table.errorCode} IS NULL AND ${table.flow} IN ('saida','entrada') AND ${table.purpose} IN ('1','2','3','4')) OR (${table.status}='error' AND ${table.errorCode} IS NOT NULL)`),
+  check("fiscal_tax_document_money_valid", sql`typeof(${table.icmsCents})='integer' AND typeof(${table.icmsStCents})='integer' AND typeof(${table.ipiCents})='integer' AND typeof(${table.pisCents})='integer' AND typeof(${table.cofinsCents})='integer' AND ${table.icmsCents}>=0 AND ${table.icmsStCents}>=0 AND ${table.ipiCents}>=0 AND ${table.pisCents}>=0 AND ${table.cofinsCents}>=0`),
+  check("fiscal_tax_document_detail_valid", sql`json_valid(${table.detailJson})`),
+]);

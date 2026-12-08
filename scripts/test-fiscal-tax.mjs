@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { DatabaseSync } from "node:sqlite";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+// Synthetic NF-e fixtures: fictitious CNPJs, signature-shaped text (not real signatures), no real data.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), requireNative = createRequire(import.meta.url);
+const owner = "tax-synthetic-owner", other = "tax-synthetic-other";
+function dv(value) { let total = 0, weight = 2; for (let i = value.length - 1; i >= 0; i--) { total += (value.charCodeAt(i) - 48) * weight; weight = weight === 9 ? 2 : weight + 1; } const d = 11 - total % 11; return d >= 10 ? 0 : d; }
+function makeCnpj(seed) { const first = seed + dv(seed); return first + dv(first); }
+const pln = makeCnpj("112223330001"), client = makeCnpj("445556660001"), supplier = makeCnpj("778889990001");
+const TOT = { vBC: "1000.00", vICMS: "180.00", vICMSDeson: "0.00", vFCP: "0.00", vBCST: "0.00", vST: "0.00", vFCPST: "0.00", vFCPSTRet: "0.00", vProd: "1000.00", vFrete: "0.00", vSeg: "0.00", vDesc: "0.00", vII: "0.00", vIPI: "50.00", vIPIDevol: "0.00", vPIS: "16.50", vCOFINS: "76.00", vOutro: "0.00", vNF: "1050.00" };
+function makeXml({ issuer = pln, recipient = client, number = 1, day = "2026-11-03", tpNF = "1", finNFe = "1", totals = {}, items = [["5101", "1000.00"]], drop = [] } = {}) {
+  const head = `35${day.slice(2, 4)}${day.slice(5, 7)}${issuer}55001${String(number).padStart(9, "0")}112345678`, key = head + dv(head);
+  const t = { ...TOT, ...totals }; for (const name of drop) delete t[name];
+  const tot = Object.entries(t).map(([k, v]) => `<${k}>${v}</${k}>`).join("");
+  const det = items.map(([cfop, value], i) => `<det nItem="${i + 1}"><prod><cProd>${i + 1}</cProd><CFOP>${cfop}</CFOP><vProd>${value}</vProd></prod></det>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe${key}" versao="4.00"><ide><cUF>35</cUF><cNF>12345678</cNF><mod>55</mod><serie>1</serie><nNF>${number}</nNF><dhEmi>${day}T09:00:00-03:00</dhEmi><tpNF>${tpNF}</tpNF><tpEmis>1</tpEmis><cDV>${key.at(-1)}</cDV><tpAmb>1</tpAmb><finNFe>${finNFe}</finNFe></ide><emit><CNPJ>${issuer}</CNPJ><xNome>EMITENTE FICTICIO</xNome></emit><dest><CNPJ>${recipient}</CNPJ><xNome>DESTINATARIO FICTICIO</xNome></dest>${det}<total><ICMSTot>${tot}</ICMSTot></total><cobr><dup><nDup>001</nDup><dVenc>2026-12-27</dVenc><vDup>${t.vNF ?? "1.00"}</vDup></dup></cobr></infNFe><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><Reference URI="#NFe${key}"><DigestValue>dGVzdA==</DigestValue></Reference></SignedInfo><SignatureValue>dGVzdA==</SignatureValue></Signature></NFe><protNFe versao="4.00"><infProt><tpAmb>1</tpAmb><chNFe>${key}</chNFe><dhRecbto>${day}T09:01:00-03:00</dhRecbto><nProt>135260000000001</nProt><digVal>dGVzdA==</digVal><cStat>100</cStat></infProt></protNFe></nfeProc>`;
+}
+function fixture() {
+  const sql = new DatabaseSync(":memory:"); sql.exec("PRAGMA foreign_keys=ON");
+  for (const name of fs.readdirSync(path.join(root, "drizzle")).filter(n => n.endsWith(".sql")).sort()) sql.exec(fs.readFileSync(path.join(root, "drizzle", name), "utf8"));
+  class Statement {
+    constructor(query, values = []) { this.query = query; this.values = values; }
+    bind(...values) { assert.ok(values.length <= 100, "D1 bound parameter limit"); return new Statement(this.query, values); }
+    execute() { return { results: sql.prepare(this.query).all(...this.values).map(r => ({ ...r })), success: true, meta: {} }; }
+    async all() { return this.execute(); } async first() { return this.execute().results[0] ?? null; } async run() { return this.execute(); }
+  }
+  const database = { prepare: q => new Statement(q), async batch(statements) { sql.exec("BEGIN"); try { const r = statements.map(s => s.execute()); sql.exec("COMMIT"); return r; } catch (e) { sql.exec("ROLLBACK"); throw e; } } };
+  const modules = new Map();
+  function load(relative) {
+    const filename = path.resolve(root, relative); if (modules.has(filename)) return modules.get(filename).exports;
+    const module = { exports: {} }; modules.set(filename, module);
+    const compiled = ts.transpileModule(fs.readFileSync(filename, "utf8"), { fileName: filename, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+    const localRequire = name => {
+      if (name === "cloudflare:workers") return { env: { DB: database } };
+      if (!name.startsWith(".") && !name.startsWith("@/")) return requireNative(name);
+      const p = name.startsWith("@/") ? path.resolve(root, name.slice(2)) : path.resolve(path.dirname(filename), name);
+      return load([p, `${p}.ts`].find(f => fs.existsSync(f) && fs.statSync(f).isFile()));
+    };
+    new vm.Script(`(function(require,module,exports){\n${compiled}\n})`, { filename }).runInThisContext()(localRequire, module, module.exports); return module.exports;
+  }
+  const finance = load("lib/finance-store.ts"), store = load("lib/fiscal-tax-store.ts"), extract = load("lib/fiscal-tax-extract.ts");
+  const importXml = (xml, direction, actor = owner) => finance.executeFinanceCommand(actor, { requestId: crypto.randomUUID(), action: "import_xml", xml, direction, companyCnpj: pln }).then(r => r.document);
+  return { sql, store, extract, importXml };
+}
+let count = 0;
+async function test(name, run) { const f = fixture(); try { await run(f); count++; console.log(`OK ${name}`); } catch (e) { console.error(`FAIL ${name}`); throw e; } finally { f.sql.close(); } }
+
+await test("extrator copia os totais e CFOPs do XML em centavos, sem recalcular", async ({ extract }) => {
+  const r = extract.extractNfeTaxes(makeXml({ items: [["5101", "600.00"], ["6101", "399.99"], ["5101", "0.01"]] }));
+  assert.equal(r.totals.icmsCents, 18000); assert.equal(r.totals.ipiCents, 5000); assert.equal(r.totals.pisCents, 1650); assert.equal(r.totals.cofinsCents, 7600); assert.equal(r.totals.invoiceCents, 105000);
+  assert.deepEqual(r.cfops, [{ cfop: "5101", productsCents: 60001, items: 2 }, { cfop: "6101", productsCents: 39999, items: 1 }]);
+  assert.equal(extract.taxFlow(pln, r), "saida"); assert.equal(extract.taxFlow(client, r), "entrada");
+  assert.equal(extract.taxFlow(pln, { issuerCnpj: pln, operationType: "0" }), "entrada");
+});
+await test("campo obrigatório ausente vira erro explícito, nunca zero", async ({ extract }) => {
+  assert.throws(() => extract.extractNfeTaxes(makeXml({ drop: ["vIPI"] })), e => e.code === "MISSING_FIELD");
+  assert.throws(() => extract.extractNfeTaxes(makeXml({ totals: { vICMS: "1.5" } })), e => e.code === "INVALID_MONEY");
+  assert.throws(() => extract.extractNfeTaxes(makeXml({ items: [["4101", "1.00"]] })), e => e.code === "INVALID_FIELD");
+});
+await test("mês por empresa: saídas, entradas, devolução, dia a dia e estimativa separadas", async f => {
+  await f.importXml(makeXml({ number: 1, day: "2026-11-03" }), "receivable");
+  await f.importXml(makeXml({ number: 2, day: "2026-11-03", totals: { vICMS: "0.01", vIPI: "0.00", vPIS: "0.00", vCOFINS: "0.00", vNF: "1000.00" } }), "receivable");
+  await f.importXml(makeXml({ issuer: supplier, recipient: pln, number: 7, day: "2026-11-05", totals: { vICMS: "300.00", vIPI: "80.00", vNF: "1080.00" } }), "payable");
+  await f.importXml(makeXml({ issuer: client, recipient: pln, number: 9, day: "2026-11-20", finNFe: "4", items: [["5202", "1000.00"]], totals: { vICMS: "18.00", vIPI: "0.00", vNF: "1000.00" } }), "payable");
+  await f.importXml(makeXml({ number: 3, day: "2026-12-01" }), "receivable");
+  await f.importXml(makeXml({ number: 4, day: "2026-11-10" }), "receivable", other);
+  const m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.deepEqual({ ...m.coverage }, { documents: 4, extracted: 4, failed: 0, pending: 0, returns: { saida: 0, entrada: 1 }, adjustments: { saida: 0, entrada: 0 } });
+  assert.equal(m.fromXml.saida.documents, 2); assert.equal(m.fromXml.saida.icmsCents, 18001); assert.equal(m.fromXml.saida.pisCents, 1650);
+  assert.equal(m.fromXml.entrada.documents, 2); assert.equal(m.fromXml.entrada.icmsCents, 31800); assert.equal(m.fromXml.entrada.ipiCents, 8000);
+  assert.equal(m.estimate.icmsBalanceCents, 18001 - 31800); assert.equal(m.estimate.ipiBalanceCents, 5000 - 8000);
+  assert.equal(m.days.length, 30); assert.equal(m.days.find(d => d.date === "2026-11-03").saida.documents, 2);
+  assert.equal(m.days.find(d => d.date === "2026-11-05").entrada.icmsCents, 30000); assert.equal(m.days.find(d => d.date === "2026-11-10").saida.documents, 0);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM fiscal_tax_documents").get().n, 4);
+  const again = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.deepEqual(again.fromXml, m.fromXml); assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM fiscal_tax_documents").get().n, 4);
+  const others = await f.store.getTaxMonth(other, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(others.coverage.documents, 1); assert.equal(others.fromXml.entrada.documents, 0);
+});
+await test("mês sem notas não inventa totais e XML ilegível é listado", async f => {
+  const empty = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-10" });
+  assert.equal(empty.coverage.documents, 0); assert.equal(empty.fromXml.saida.documents, 0);
+  await f.importXml(makeXml({ number: 11, day: "2026-11-04", drop: ["vIPIDevol"] }), "receivable");
+  const m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(m.coverage.failed, 1); assert.equal(m.coverage.extracted, 0); assert.equal(m.issues[0].errorCode, "MISSING_FIELD"); assert.equal(m.issues[0].number, "11");
+});
+await test("processa em lotes e completa nas chamadas seguintes", async f => {
+  for (let n = 1; n <= 45; n++) await f.importXml(makeXml({ number: 100 + n, day: `2026-11-${String(1 + n % 28).padStart(2, "0")}` }), "receivable");
+  const first = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(first.coverage.extracted, 20); assert.equal(first.coverage.pending, 25);
+  await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  const last = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(last.coverage.pending, 0); assert.equal(last.fromXml.saida.icmsCents, 45 * 18000);
+});
+await test("parâmetros inválidos são recusados", async f => {
+  for (const params of [{ companyCnpj: "", month: "2026-11" }, { companyCnpj: pln, month: "2026-13" }, { companyCnpj: pln, month: "26-11" }]) await assert.rejects(f.store.getTaxMonth(owner, params), e => e.status === 400);
+});
+console.log(`${count} cenários de impostos do mês OK`);
