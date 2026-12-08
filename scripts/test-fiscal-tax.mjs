@@ -31,13 +31,13 @@ function fixture() {
     async all() { return this.execute(); } async first() { return this.execute().results[0] ?? null; } async run() { return this.execute(); }
   }
   const database = { prepare: q => new Statement(q), async batch(statements) { sql.exec("BEGIN"); try { const r = statements.map(s => s.execute()); sql.exec("COMMIT"); return r; } catch (e) { sql.exec("ROLLBACK"); throw e; } } };
-  const modules = new Map();
+  const modules = new Map(), objects = new Map();
   function load(relative) {
     const filename = path.resolve(root, relative); if (modules.has(filename)) return modules.get(filename).exports;
     const module = { exports: {} }; modules.set(filename, module);
     const compiled = ts.transpileModule(fs.readFileSync(filename, "utf8"), { fileName: filename, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
     const localRequire = name => {
-      if (name === "cloudflare:workers") return { env: { DB: database } };
+      if (name === "cloudflare:workers") return { env: { DB: database, BUCKET: { get: async key => objects.has(key) ? { text: async () => objects.get(key) } : null } } };
       if (!name.startsWith(".") && !name.startsWith("@/")) return requireNative(name);
       const p = name.startsWith("@/") ? path.resolve(root, name.slice(2)) : path.resolve(path.dirname(filename), name);
       return load([p, `${p}.ts`].find(f => fs.existsSync(f) && fs.statSync(f).isFile()));
@@ -47,7 +47,14 @@ function fixture() {
   const finance = load("lib/finance-store.ts"), store = load("lib/fiscal-tax-store.ts"), extract = load("lib/fiscal-tax-extract.ts"), credit = load("lib/fiscal-tax-credit.ts");
   const importXml = (xml, direction, actor = owner) => finance.executeFinanceCommand(actor, { requestId: crypto.randomUUID(), action: "import_xml", xml, direction, companyCnpj: pln }).then(r => r.document);
   const createCompany = async () => { const fiscal = load("lib/fiscal-store.ts"); await fiscal.executeFiscalCommand(owner, { requestId: crypto.randomUUID(), action: "create_company", cnpj: pln, legalName: "EMPRESA FICTICIA LTDA", tradeName: "", state: "SP" }); };
-  return { sql, store, extract, credit, importXml, createCompany };
+  // Cofre de Notas: the row and its XML in "R2", as lib/fiscal-vault-store.ts writes them.
+  const vaultXml = async (xml, { flow, status = "authorized", environment = "production", issuer = supplier, key, issuedOn = "2026-11-10", actor = owner } = {}) => {
+    const sha = (await import("node:crypto")).createHash("sha256").update(xml).digest("hex"), objectKey = "vault/" + sha;
+    objects.set(objectKey, xml);
+    sql.prepare(`INSERT INTO fiscal_vault_documents (owner_id,id,company_cnpj,doc_type,doc_key,number,series,issued_at,issued_on,environment,flow,issuer_doc,issuer_name,total_cents,status,source,object_key,xml_sha256,xml_bytes,created_by,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(actor, crypto.randomUUID(), pln, "nfe", key, "1", "1", issuedOn + "T09:00:00-03:00", issuedOn, environment, flow, issuer, "FICTICIO", 100, status, "upload", objectKey, sha, xml.length, actor, "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z");
+  };
+  return { sql, store, extract, credit, importXml, createCompany, vaultXml, objects };
 }
 let count = 0;
 async function test(name, run) { const f = fixture(); try { await run(f); count++; console.log(`OK ${name}`); } catch (e) { console.error(`FAIL ${name}`); throw e; } finally { f.sql.close(); } }
@@ -138,5 +145,28 @@ await test("crédito: regra salva por empresa entra no mês; remover volta a zer
   await f.store.setCreditRule(owner, { action: "set_credit_rule", companyCnpj: pln, kind: "supplier", value: supplier, category: null });
   m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
   assert.equal(m.inputCredit.baseCents, 0); assert.equal(m.inputCredit.rules.length, 0);
+});
+await test("NF-e do Cofre entram no mês; a mesma chave no financeiro não conta duas vezes; canceladas e homologação ficam fora", async f => {
+  const keyOf = xml => /Id="NFe(\d{44})"/.exec(xml)[1];
+  const bought = makeXml({ issuer: supplier, recipient: pln, number: 70, day: "2026-11-10", tpNF: "1", items: [["5101", "1000.00", { icms: "180.00" }]] });
+  const sold = makeXml({ number: 71, day: "2026-11-11" });
+  const imported = makeXml({ number: 72, day: "2026-11-12" });
+  await f.vaultXml(bought, { flow: "entrada", key: keyOf(bought), issuedOn: "2026-11-10" });
+  await f.vaultXml(sold, { flow: "saida", issuer: pln, key: keyOf(sold), issuedOn: "2026-11-11" });
+  await f.importXml(imported, "receivable");
+  await f.vaultXml(imported, { flow: "saida", issuer: pln, key: keyOf(imported), issuedOn: "2026-11-12" });
+  const cancelled = makeXml({ number: 73, day: "2026-11-13" }), hml = makeXml({ number: 74, day: "2026-11-14" });
+  await f.vaultXml(cancelled, { flow: "saida", issuer: pln, key: keyOf(cancelled), status: "cancelled", issuedOn: "2026-11-13" });
+  await f.vaultXml(hml, { flow: "saida", issuer: pln, key: keyOf(hml), environment: "homologation", issuedOn: "2026-11-14" });
+  const m = await f.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(m.coverage.documents, 3); assert.equal(m.coverage.extracted, 3);
+  assert.equal(m.fromXml.saida.documents, 2); assert.equal(m.fromXml.entrada.documents, 1);
+  assert.equal(m.fromXml.saida.icmsCents, 36000); assert.equal(m.fromXml.entrada.icmsCents, 18000);
+  // XML do Cofre adulterado no armazenamento: erro explícito, nada somado
+  const g = fixture(); const broken = makeXml({ number: 80 }); await g.vaultXml(broken, { flow: "saida", issuer: pln, key: keyOf(broken), issuedOn: "2026-11-03" });
+  for (const k of g.objects.keys()) g.objects.set(k, "<x/>");
+  const n = await g.store.getTaxMonth(owner, { companyCnpj: pln, month: "2026-11" });
+  assert.equal(n.coverage.failed, 1); assert.equal(n.fromXml.saida.documents, 0); assert.equal(n.issues[0].errorCode, "XML_MISMATCH");
+  g.sql.close();
 });
 console.log(`${count} cenários de impostos do mês OK`);
