@@ -5,7 +5,7 @@ import { buildCienciaRequest, MANIFEST_BATCH_LIMIT, parseCienciaResponse, type C
 import { openSefazRequest } from "../../../lib/fiscal-sefaz-protocol";
 import type { DfeStore } from "./dfe-store";
 import type { DfeTarget } from "./dfe";
-import type { TlsMaterial } from "./transport";
+import { safeHint, type TlsMaterial } from "./transport";
 
 export const MANIFEST_MAX_REQUEST = 32 * 1024;
 export type ManifestBridgeResult = {
@@ -29,7 +29,9 @@ function errorCode(error: unknown): string {
   const code = error && typeof error === "object" && "code" in error ? (error as { code: unknown }).code : undefined;
   const detail = error && typeof error === "object" && "detail" in error ? (error as { detail: unknown }).detail : "";
   const base = typeof code === "string" && /^[A-Z0-9_]{2,64}$/.test(code) ? code : "UNKNOWN";
-  return typeof detail === "string" && /^[A-Z0-9_]{2,64}$/.test(detail) ? base + ":" + detail : base;
+  const hint = error && typeof error === "object" && "hint" in error && typeof (error as { hint: unknown }).hint === "string" ? safeHint((error as { hint: string }).hint) : "";
+  const coded = typeof detail === "string" && /^[A-Z0-9_]{2,64}$/.test(detail) ? base + ":" + detail : base;
+  return hint ? coded + " | " + hint : coded;
 }
 
 /** The A1 leaf is the chain certificate whose public key matches the private key. */

@@ -34,3 +34,10 @@ test("certificados extras: exatamente os fixados, íntegros e na lista de confia
   assert.equal(code.SEFAZ_TRUSTED_CA.length, rootCertificates.length + 2);
   assert.ok(rootCertificates.every(p => code.SEFAZ_TRUSTED_CA.includes(p)), "a lista padrão do Node continua inteira");
 });
+
+test("pista de erro do servidor: só texto seguro, curto, sem marcação", () => {
+  const iis = `<!DOCTYPE html><html><head><title>403 - Forbidden: Access is denied.</title></head><body><h2>403 - Forbidden</h2><script>x</script></body></html>`;
+  assert.equal(code.errorBodyHint(iis), "403 - Forbidden: Access is denied.");
+  assert.equal(code.safeHint("a\u0000b <c> \"d\" 'e' ção"), "a b c d e cao");
+  assert.ok(code.errorBodyHint("x".repeat(5000)).length <= 160);
+});

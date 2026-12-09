@@ -8,7 +8,17 @@ import { parseSefazStatusResponse } from "../../../lib/fiscal-sefaz-protocol";
 export interface TlsMaterial { privateKeyPem: string; certificateChainPem: string }
 export class SefazTransportError extends Error {
   /** detail: a Node system code (e.g. UNABLE_TO_VERIFY_LEAF_SIGNATURE) or an HTTP status, for the operational log only. */
-  constructor(readonly code: "BRIDGE_TIMEOUT" | "BRIDGE_TLS_ERROR" | "BRIDGE_HTTP_ERROR" | "BRIDGE_RESPONSE_LIMIT" | "BRIDGE_RESPONSE_ENCODING" | "BRIDGE_INVALID_RESPONSE", readonly detail = "") { super(code); this.name = "SefazTransportError"; }
+  /** hint: short sanitized text for the operational log only (TLS version, server status title); never request data. */
+  constructor(readonly code: "BRIDGE_TIMEOUT" | "BRIDGE_TLS_ERROR" | "BRIDGE_HTTP_ERROR" | "BRIDGE_RESPONSE_LIMIT" | "BRIDGE_RESPONSE_ENCODING" | "BRIDGE_INVALID_RESPONSE", readonly detail = "", readonly hint = "") { super(code); this.name = "SefazTransportError"; }
+}
+/** Keeps only letters, digits and basic punctuation, collapsed and capped: safe to log, enough to read an IIS/proxy error title. */
+export function safeHint(value: string, max = 160): string {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 .,:;()/_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+/** Title or first heading of an HTML/XML error body, else its first words. */
+export function errorBodyHint(body: string): string {
+  const title = /<title[^>]*>([\s\S]{0,300}?)<\/title>/i.exec(body)?.[1] ?? /<h[12][^>]*>([\s\S]{0,300}?)<\/h[12]>/i.exec(body)?.[1] ?? /<(?:\w+:)?Text[^>]*>([\s\S]{0,300}?)<\//i.exec(body)?.[1];
+  return safeHint((title ?? body.replace(/<[^>]*>/g, " ")).slice(0, 400));
 }
 /** Node's own error code, when it is a plain constant; never the message (which may echo server data). */
 export function systemCode(error: unknown): string {
