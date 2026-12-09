@@ -569,6 +569,21 @@ export const fiscalDfeRequests = sqliteTable("fiscal_dfe_requests", {
   index("fiscal_dfe_requests_company_date").on(table.ownerId, table.companyId, table.createdAt),
   check("fiscal_dfe_request_state_valid", sql`${table.state} IN ('processing','completed','unconfirmed','not_sent')`),
 ]);
+/**
+ * Ciência da Operação (210210) sent for a note summarized by the distribution. One row per note and environment;
+ * 'sending' is written before the bridge call, so a retry never doubles an event (SEFAZ answers 573 if it did).
+ */
+export const fiscalDfeManifestations = sqliteTable("fiscal_dfe_manifestations", {
+  ownerId: text("owner_id").notNull(), companyId: text("company_id").notNull(), environment: text("environment").notNull(), nfKey: text("nf_key").notNull(),
+  eventType: text("event_type").notNull(), state: text("state").notNull(), status: text("status"), message: text("message"), protocol: text("protocol"),
+  registeredAt: text("registered_at"), requestId: text("request_id").notNull(), attempts: integer("attempts").notNull().default(1),
+  createdAt: text("created_at").notNull(), updatedAt: text("updated_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.companyId, table.environment, table.nfKey, table.eventType] }),
+  index("fiscal_dfe_manifestations_state").on(table.ownerId, table.companyId, table.environment, table.state),
+  check("fiscal_dfe_manifestation_state_valid", sql`${table.state} IN ('sending','registered','rejected','unknown')`),
+  check("fiscal_dfe_manifestation_event_valid", sql`${table.eventType} IN ('210210')`),
+]);
 /** Documents received from the distribution. The XML itself is in R2 (object_key); only extracted facts live here. */
 export const fiscalDfeDocuments = sqliteTable("fiscal_dfe_documents", {
   ownerId: text("owner_id").notNull(), companyId: text("company_id").notNull(), environment: text("environment").notNull(), nsu: text("nsu").notNull(),

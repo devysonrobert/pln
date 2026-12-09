@@ -31,3 +31,13 @@ export type DfeRunResult = {
   /** Production only: complete XMLs (procNFe and events) copied into the Cofre de Notas, which feeds the monthly taxes. */
   vaultStored: number;
 };
+
+/** Ciência da Operação (210210): its own consent, separate from reading the distribution. */
+export const CIENCIA_CONSENTS: Record<DfeEnvironment, string> = { homologation: "cofre-ciencia-homologacao-v1", production: "cofre-ciencia-producao-v1" };
+export type ManifestRunResult = {
+  requestId: string; state: "completed" | "unconfirmed" | "not_sent" | "nothing_to_send"; message: string; status: string | null;
+  sent: number; registered: number; rejected: number; unknown: number;
+  /** Summaries still waiting for a ciência in this environment after this batch. */
+  pending: number;
+};
+export type ManifestSummary = { pending: number; registered: number; rejected: number; unknown: number };

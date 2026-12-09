@@ -1,5 +1,6 @@
 import { apiResult, CatalogError, getActor, readJson } from "@/lib/catalog-auth";
 import { getDfeStatus, listDfeDocuments, runDfe } from "@/lib/fiscal-dfe-store";
+import { getManifestSummary } from "@/lib/fiscal-manifest-store";
 import { DFE_CONSENTS, isDfeEnvironment } from "@/lib/fiscal-dfe-types";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,8 @@ export function GET(request: Request) {
     if (!companyId || companyId.length > 128 || params.getAll("companyId").length !== 1 || params.getAll("environment").length > 1 || [...params.keys()].some(key => key !== "companyId" && key !== "environment"))
       throw new CatalogError("Selecione uma empresa do ERP.");
     if (!isDfeEnvironment(environment)) throw new CatalogError("Ambiente da SEFAZ inválido.");
-    const [status, documents] = await Promise.all([getDfeStatus(owner, companyId, environment), listDfeDocuments(owner, companyId, 100, environment)]);
-    return { status, documents };
+    const [status, documents, manifest] = await Promise.all([getDfeStatus(owner, companyId, environment), listDfeDocuments(owner, companyId, 100, environment), getManifestSummary(owner, companyId, environment)]);
+    return { status, documents, manifest };
   });
 }
 

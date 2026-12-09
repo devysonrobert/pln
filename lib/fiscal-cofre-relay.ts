@@ -62,3 +62,15 @@ export async function dfeEnvelopeKey(master: string, environment: string) {
   const derived = await derive(master, DFE_OPERATION + ":" + environment);
   try { return b64(derived); } finally { derived.fill(0); }
 }
+
+/** Ciência da Operação: its own operation name and HKDF domain ("cofre_manifest_v1:<environment>"). */
+export const MANIFEST_OPERATION = "cofre_manifest_v1";
+export async function sealManifestRequest(context: SefazBridgeContext, target: "homologation" | "production", requestId: string, secret: SefazBridgeSecret, master: string, now = Date.now()) {
+  const derived = await derive(master, MANIFEST_OPERATION + ":" + target);
+  try { return JSON.stringify(await sealSefazRequest(context, requestId, secret, b64(derived), now)); }
+  finally { derived.fill(0); }
+}
+export async function manifestEnvelopeKey(master: string, environment: string) {
+  const derived = await derive(master, MANIFEST_OPERATION + ":" + environment);
+  try { return b64(derived); } finally { derived.fill(0); }
+}

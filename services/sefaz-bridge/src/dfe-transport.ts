@@ -8,9 +8,9 @@ export const DFE_MAX_RESPONSE = 12 * 1024 * 1024;
 const TIMEOUT_MS = 30_000;
 
 /** Endpoint comes only from the fixed table (homologation or production); no URL or XML comes from the HTTP caller. */
-export function createDfeTransport(requestImpl: typeof https.request = https.request) {
-  return async (material: TlsMaterial, soap: string, environment: keyof typeof DFE_ENDPOINTS): Promise<string> => {
-    const endpoint = new URL(DFE_ENDPOINTS[environment]);
+export function createDfeTransport(requestImpl: typeof https.request = https.request, endpoints: Record<"homologation" | "production", string> = DFE_ENDPOINTS, action: string = DFE_SOAP_ACTION) {
+  return async (material: TlsMaterial, soap: string, environment: "homologation" | "production"): Promise<string> => {
+    const endpoint = new URL(endpoints[environment]);
     const agent = new https.Agent({ keepAlive: false, maxSockets: 1, minVersion: "TLSv1.2", rejectUnauthorized: true, ca: SEFAZ_TRUSTED_CA });
     try {
       return await new Promise<string>((resolve, reject) => {
@@ -27,7 +27,7 @@ export function createDfeTransport(requestImpl: typeof https.request = https.req
           request = requestImpl({ protocol: "https:", hostname: endpoint.hostname, port: 443, path: endpoint.pathname,
             method: "POST", agent, servername: endpoint.hostname, minVersion: "TLSv1.2", rejectUnauthorized: true,
             checkServerIdentity, cert: material.certificateChainPem, key: material.privateKeyPem,
-            headers: { "Content-Type": `application/soap+xml; charset=utf-8; action="${DFE_SOAP_ACTION}"`,
+            headers: { "Content-Type": `application/soap+xml; charset=utf-8; action="${action}"`,
               "Content-Length": Buffer.byteLength(soap), Accept: "application/soap+xml, application/xml, text/xml", "Accept-Encoding": "identity", Connection: "close" } }, response => {
             if (response.statusCode !== 200) { finish(new SefazTransportError("BRIDGE_HTTP_ERROR", "HTTP_" + String(response.statusCode ?? 0))); response.destroy(); return; }
             const encoding = response.headers["content-encoding"];

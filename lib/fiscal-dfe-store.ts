@@ -8,10 +8,11 @@ import { summarizeNote, type DfeDocument, type DfeNoteSummary } from "./fiscal-d
 import { exactActiveCertificate, getFiscalSefazWorkspace, readBounded } from "./fiscal-sefaz-store";
 import { finishVaultRun, safeParse, startVaultRun, storeVaultFiles } from "./fiscal-vault-store";
 import type { VaultIngestSummary } from "./fiscal-vault-types";
-import { SEFAZ_CONNECTION_VERSION, SEFAZ_SITE_ID } from "./fiscal-sefaz-types";
+import { SEFAZ_CONNECTION_VERSION, SEFAZ_SITE_ID, type SefazBridgeContext, type SefazBridgeSecret } from "./fiscal-sefaz-types";
 
 import { DFE_CONSENT, DFE_CONSENTS, type DfeBlock, type DfeEnvironment, type DfeListItem, type DfeRunResult, type DfeStatus } from "./fiscal-dfe-types";
 export { DFE_CONSENT };
+export { sha256 as dfeSha256 };
 const ZERO_NSU = "000000000000000";
 const MAX_RESPONSE = 14 * 1024 * 1024;
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
@@ -25,7 +26,7 @@ async function cursor(owner: string, companyId: string, environment: DfeEnvironm
     .bind(owner, companyId, environment).first<{ lastNsu: string; maxNsu: string; nextAllowedAt: number; lastStatus: string; lastMessage: string }>();
 }
 
-async function prepare(owner: string, companyId: string) {
+export async function prepare(owner: string, companyId: string) {
   const { company, certificate } = await getFiscalSefazWorkspace(owner, companyId);
   if (!company.active || company.state !== "SP") return { block: "COMPANY_INACTIVE" as const };
   if (!env.BUCKET || !env.PLN_FISCAL_VAULT_KEY_V1 || !certificate || certificate.status !== "active" || certificate.validityStatus !== "within_dates" || certificate.companyCnpj !== company.cnpj) return { block: "CERTIFICATE_UNAVAILABLE" as const };
@@ -35,6 +36,35 @@ async function prepare(owner: string, companyId: string) {
   const connection = await resolveFiscalActivationConnector(owner);
   if (!connection.ready || connection.url !== FISCAL_ACTIVATION_EXPECTED_URL) return { block: "BRIDGE_UNAVAILABLE" as const };
   return { block: null, company, certificate, scope, active, connection };
+}
+
+type Prepared = Awaited<ReturnType<typeof prepare>>;
+/**
+ * Opens the company's A1 from the vault (R2 object checked by SHA-256), seals it for the bridge with `seal`, and wipes
+ * the plaintext. Throws Error("certificate") if the stored object is missing, altered or replaced meanwhile.
+ */
+export async function sealWithA1(owner: string, prepared: Prepared, seal: (context: SefazBridgeContext, secret: SefazBridgeSecret) => Promise<string>): Promise<string> {
+  if (prepared.block || !prepared.company || !prepared.certificate || !prepared.active || !prepared.scope) throw new Error("certificate");
+  const { company, certificate, active, scope } = prepared, companyId = company.id;
+  let secret: Awaited<ReturnType<typeof decryptFiscalCertificate>> | undefined;
+  try {
+    const object = await env.BUCKET!.get(active.objectKey);
+    if (!object || object.size > FISCAL_PKCS12_CRYPTO_LIMITS.envelopeBytes) throw new Error("certificate");
+    const stored = await object.arrayBuffer();
+    if (await sha256(stored) !== active.cipherSha256) throw new Error("certificate");
+    secret = await decryptFiscalCertificate(new Uint8Array(stored), { ownerId: owner, companyId, companyCnpj: company.cnpj, certificateId: certificate.id }, env.PLN_FISCAL_VAULT_KEY_V1!);
+    let binary = "";
+    for (const b of secret.pfxBytes) binary += String.fromCharCode(b);
+    const envelope = await seal({ siteId: SEFAZ_SITE_ID, ownerScope: await sha256(owner), companyId, companyCnpj: company.cnpj, companyRevision: company.revision,
+      certificateId: certificate.id, certificateFingerprint: certificate.fingerprintSha256, environment: "homologation", authorizer: "SP", model: "55",
+      operation: "status_service", configurationVersion: SEFAZ_CONNECTION_VERSION }, { pfxBase64: btoa(binary), password: secret.password });
+    binary = "";
+    const latest = await exactActiveCertificate(owner, scope);
+    if (!latest || latest.cipherSha256 !== active.cipherSha256) throw new Error("certificate");
+    return envelope;
+  } finally {
+    if (secret) { secret.pfxBytes.fill(0); secret.password = ""; }
+  }
 }
 
 export async function getDfeStatus(owner: string, companyId: string, environment: DfeEnvironment = "homologation"): Promise<DfeStatus> {
@@ -99,7 +129,7 @@ export async function runDfe(owner: string, companyId: string, requestId: string
   if (previous) { const at = await cursor(owner, companyId, environment); return { requestId, state: previous.state === "processing" ? "unconfirmed" : previous.state, outcome: previous.outcome ?? "", message: previous.message ?? "Consulta já registrada.", status: previous.status, stored: previous.documents, nextAllowedAt: at?.nextAllowedAt ?? 0, lastNsu: at?.lastNsu ?? ZERO_NSU, maxNsu: at?.maxNsu ?? "", vaultStored: 0 }; }
   const prepared = await prepare(owner, companyId);
   if (prepared.block || !prepared.connection) throw new CatalogError(prepared.block === "COMPANY_INACTIVE" ? "A consulta exige uma empresa ativa de São Paulo." : prepared.block === "CERTIFICATE_UNAVAILABLE" ? "Confira o A1 vigente no cadastro desta empresa." : "A ponte fiscal ainda não está ativada.", 409);
-  const { company, certificate, scope, active, connection } = prepared;
+  const { company, connection } = prepared;
   const position = await cursor(owner, companyId, environment);
   if (position && position.nextAllowedAt > Date.now()) throw new CatalogError("A SEFAZ exige aguardar antes de consultar este CNPJ de novo.", 409);
   const fromNsu = position?.lastNsu ?? ZERO_NSU, createdAt = new Date().toISOString();
@@ -107,26 +137,14 @@ export async function runDfe(owner: string, companyId: string, requestId: string
     .bind(owner, requestId, companyId, environment, fromNsu, createdAt).run();
   if (!reserved.meta.changes) return runDfe(owner, companyId, requestId, consent, environment);
   const bucket = env.BUCKET!;
-  let secret: Awaited<ReturnType<typeof decryptFiscalCertificate>> | undefined, submitted = false;
+  let submitted = false;
   const finish = async (state: DfeRunResult["state"], outcome: string, message: string, status: string | null, stored: number, nextAllowedAt: number, extra: D1PreparedStatement[] = [], lastNsu = fromNsu, maxNsu = position?.maxNsu ?? ""): Promise<DfeRunResult> => {
     await db().batch([...extra, db().prepare("UPDATE fiscal_dfe_requests SET state=?, outcome=?, status=?, message=?, documents=?, completed_at=? WHERE owner_id=? AND request_id=? AND state='processing'")
       .bind(state, outcome, status, message.slice(0, 500), stored, new Date().toISOString(), owner, requestId)]);
     return { requestId, state, outcome, message, status, stored, nextAllowedAt, lastNsu, maxNsu, vaultStored: 0 };
   };
   try {
-    const object = await bucket.get(active.objectKey);
-    if (!object || object.size > FISCAL_PKCS12_CRYPTO_LIMITS.envelopeBytes) throw new Error("certificate");
-    const stored = await object.arrayBuffer();
-    if (await sha256(stored) !== active.cipherSha256) throw new Error("certificate");
-    secret = await decryptFiscalCertificate(new Uint8Array(stored), { ownerId: owner, companyId, companyCnpj: company.cnpj, certificateId: certificate.id }, env.PLN_FISCAL_VAULT_KEY_V1!);
-    let binary = "";
-    for (const b of secret.pfxBytes) binary += String.fromCharCode(b);
-    const envelope = await sealDfeRequest({ siteId: SEFAZ_SITE_ID, ownerScope: await sha256(owner), companyId, companyCnpj: company.cnpj, companyRevision: company.revision,
-      certificateId: certificate.id, certificateFingerprint: certificate.fingerprintSha256, environment: "homologation", authorizer: "SP", model: "55",
-      operation: "status_service", configurationVersion: SEFAZ_CONNECTION_VERSION }, environment, requestId, { pfxBase64: btoa(binary), password: secret.password }, connection.key);
-    binary = ""; secret.pfxBytes.fill(0); secret.password = "";
-    const latest = await exactActiveCertificate(owner, scope);
-    if (!latest || latest.cipherSha256 !== active.cipherSha256) throw new Error("certificate");
+    const envelope = await sealWithA1(owner, prepared, (context, secretPayload) => sealDfeRequest(context, environment, requestId, secretPayload, connection.key));
     const body = JSON.stringify({ operation: DFE_OPERATION, environment, lastNsu: fromNsu, envelope }), time = String(Date.now());
     submitted = true;
     const response = await fetch(FISCAL_ACTIVATION_EXPECTED_URL + "/cofre-dfe", { method: "POST", redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(55_000),
@@ -158,7 +176,6 @@ export async function runDfe(owner: string, companyId: string, requestId: string
     return finish(submitted && !refused ? "unconfirmed" : "not_sent", submitted ? "bridge_error" : "preparation_error",
       submitted && !refused ? "A ponte não confirmou o resultado. Nada é repetido automaticamente; aguarde 1 hora e consulte de novo a partir da mesma posição." : refused ? "A ponte recusou a autorização desta consulta." : "O Cofre não conseguiu preparar a consulta com o A1 vinculado.", null, 0, 0);
   } finally {
-    if (secret) { secret.pfxBytes.fill(0); secret.password = ""; }
     connection.key = "";
   }
 }
