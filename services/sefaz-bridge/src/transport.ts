@@ -13,7 +13,7 @@ export class SefazTransportError extends Error {
 }
 /** Keeps only letters, digits and basic punctuation, collapsed and capped: safe to log, enough to read an IIS/proxy error title. */
 export function safeHint(value: string, max = 160): string {
-  return value.normalize("NFKD").replace(/[^A-Za-z0-9 .,:;()/_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 .,:;()/_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 /** Title or first heading of an HTML/XML error body, else its first words. */
 export function errorBodyHint(body: string): string {
