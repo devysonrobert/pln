@@ -84,7 +84,9 @@ function fixture() {
     return receivables.commitReceivablesImport(actor, started.snapshot.id, { expectedRevision: fresh.revision });
   }
   const get = (input = {}, actor = owner) => dashboard.getDashboardSection(actor, input);
-  return { sql, portfolio, receivables, dashboard, importCarteira, importTitulos, get, queries, close: () => sql.close() };
+  // Simula outro isolate do Worker: módulos novos (sem cache em memória), mesmo banco.
+  const isolate = () => { modules.clear(); return load("lib/dashboard-store.ts"); };
+  return { sql, portfolio, receivables, dashboard, importCarteira, importTitulos, get, queries, isolate, close: () => sql.close() };
 }
 
 test("sem posições importadas: avisos explícitos, nunca totais zerados", async f => {
@@ -162,6 +164,33 @@ test("contas a receber: seleção da carteira simples, aging e drill-down concil
   assert.equal(selected.openCents, legacySelected.balanceCents); assert.equal(selected.openCents, 20000); assert.equal(selected.scope, "selected");
   assert.deepEqual((await f.get({ section: "overview", reference: "A1" })).finance.ignored, ["referência"]);
   assert.equal((await f.get({ section: "overview" }, other)).finance, null, "outro usuário não vê os títulos");
+});
+
+test("cache persistente: outro isolate lê o resultado guardado, sem varrer a carteira nem os títulos", async f => {
+  await f.importCarteira([carteira(2), carteira(3, { ENTREGA: "10/02/2026", VALOR_SALDO: "100", SALDO: "10" })]);
+  await f.importTitulos([titulo(2, shift(-10)), titulo(3, shift(10))]);
+  const first = { overview: await f.get({ section: "overview", finScope: "all" }), facets: await f.get({ section: "facets" }),
+    rows: await f.get({ section: "rows", source: "finance", finScope: "all" }) };
+  assert.ok(Number(f.sql.prepare("SELECT COUNT(*) AS n FROM read_cache WHERE owner_id = ?").get(owner).n) >= 3, "resultados guardados no D1");
+  const fresh = f.isolate(); f.queries.length = 0;
+  assert.deepEqual(await fresh.getDashboardSection(owner, { section: "overview", finScope: "all" }), first.overview);
+  assert.deepEqual(await fresh.getDashboardSection(owner, { section: "facets" }), first.facets);
+  assert.deepEqual(await fresh.getDashboardSection(owner, { section: "rows", source: "finance", finScope: "all" }), first.rows);
+  assert.ok(!f.queries.some(q => /FROM portfolio_rows|FROM receivables_titles/.test(q)), "nenhuma varredura no acerto");
+  assert.equal(Number(f.sql.prepare("SELECT COUNT(*) AS n FROM read_cache WHERE owner_id = ?").get(other).n), 0, "cache separado por usuário");
+});
+
+test("cache persistente: nova seleção muda a chave e as posições do facets saem frescas", async f => {
+  await f.importTitulos([titulo(2, shift(-10)), titulo(3, shift(10), { SALDODUPLICATA: "50,00" })]);
+  await f.importTitulos([{ sourceRow: 2, values: { NOME_FANTASIA: "EMISSORA", NOTAFISCAL: "102" } }], "selection");
+  const before = await f.get({ section: "facets" }), overviewBefore = (await f.get({ section: "overview" })).finance;
+  await f.importTitulos([{ sourceRow: 2, values: { NOME_FANTASIA: "EMISSORA", NOTAFISCAL: "103" } }], "selection");
+  const after = await f.isolate().getDashboardSection(owner, { section: "facets" });
+  assert.notEqual(after.positions.finance.selectionId, before.positions.finance.selectionId, "seleção nova aparece mesmo com listas em cache");
+  const overviewAfter = (await f.isolate().getDashboardSection(owner, { section: "overview" })).finance;
+  assert.equal(overviewBefore.openCents, 10000); assert.equal(overviewAfter.openCents, 5000, "não serve o total da seleção anterior");
+  const legacy = await f.receivables.getReceivablesSection(owner, "summary", { asOfDate: today });
+  assert.equal(overviewAfter.openCents, legacy.balanceCents, "concilia com a Carteira simples depois da troca");
 });
 
 test("filtros inválidos são recusados", async f => {

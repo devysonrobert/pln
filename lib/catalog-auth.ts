@@ -103,7 +103,11 @@ export async function apiResult(fn: () => Promise<unknown>, status = 200): Promi
     const transient = /SQLITE_BUSY|overload|database is locked|timed? ?out|timeout|network connection lost|object.*reset/i.test(message);
     const kind = transient ? "service_busy" : /limit|quota|too many/i.test(message) ? "service_limit" : /D1_|SQLITE_|database/i.test(message) ? "database_error" : "unexpected";
     // SQL errors can include complete statements and business values. Log only metadata.
-    console.error("application.operation.failed", { requestId, kind, durationMs: Math.round(performance.now() - started), retryable: transient });
+    // Exceção controlada: só o código do D1/SQLite e um trecho de até 40 letras após "limit/exceeded/quota",
+    // sem dígitos nem pontuação, para diferenciar limite diário de leituras, escritas ou CPU sem vazar valores.
+    const code = message.match(/\b(?:D1_[A-Z_]+|SQLITE_[A-Z_]+)\b/)?.[0];
+    const hint = kind === "service_limit" ? message.match(/\b(?:exceeded|limit|quota|too many)\b[A-Za-z ]{0,40}/i)?.[0]?.trim() : undefined;
+    console.error("application.operation.failed", { requestId, kind, code, hint, durationMs: Math.round(performance.now() - started), retryable: transient });
     return Response.json({ error: `Não foi possível confirmar a operação. Atualize a lista e tente novamente. Código: ${requestId.slice(0, 8)}.`, requestId, code: kind, retryable: transient }, { status: transient || kind === "service_limit" ? 503 : 500, headers: headers() });
   }
 }

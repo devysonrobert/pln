@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { CatalogError } from "./catalog-auth";
+import { persistentRead } from "./read-cache";
 import { normalizePortfolioText, portfolioSearchTerms, validatePortfolioSourceRecord } from "./portfolio-csv";
 import {
   PORTFOLIO_LIMITS, emptyPortfolioMeasures,
@@ -275,6 +276,11 @@ async function cachedRead<T>(parts: readonly unknown[], read: () => Promise<T>):
   return value;
 }
 
+/** Leituras de uma posição concluída: memória do isolate + read_cache do D1 (sobrevive entre isolates). */
+function storedRead<T>(ownerId: string, parts: readonly [string, ...unknown[]], read: () => Promise<T>): Promise<T> {
+  return cachedRead(parts, () => persistentRead(ownerId, `portfolio.${parts[0]}`, parts.slice(1), read));
+}
+
 const emptyMonths = () => Array.from({ length: 12 }, (_, index) => ({ month: index + 1, ...emptyPortfolioMeasures() }));
 const emptyFacets = (): PortfolioDashboard["facets"] => ({ years: [], companies: [], economicGroups: [], articles: [], colors: [], references: [] });
 const dimensions = Object.keys(rankingDimensions) as PortfolioDimension[];
@@ -303,7 +309,7 @@ const summaryColumns = `r.delivery_month, r.company_code, r.order_code, r.refere
   r.sold_value_cents, r.invoiced_value_cents, r.balance_value_cents, r.canceled_value_cents`;
 async function summary(ownerId: string, selected: PortfolioFilters): Promise<Pick<PortfolioDashboard, "totals" | "months">> {
   const monthly = where(ownerId, selected, "months");
-  return cachedRead(["summary", monthly.sql, ...monthly.bindings, selected.month], async () => {
+  return storedRead(ownerId, ["summary", monthly.sql, ...monthly.bindings, selected.month], async () => {
     // Materialize only narrow analytical columns once. The annual and selected
     // month aggregates share this scan, including all free-text search terms.
     const rows = await db().prepare(`WITH matched AS MATERIALIZED (
@@ -324,7 +330,7 @@ async function summary(ownerId: string, selected: PortfolioFilters): Promise<Pic
 
 async function facets(ownerId: string, selected: PortfolioFilters): Promise<PortfolioDashboard["facets"]> {
   const facet = where(ownerId, selected, "facets");
-  return cachedRead(["facets", ...facet.bindings], async () => {
+  return storedRead(ownerId, ["facets", ...facet.bindings], async () => {
     const definitions = [
       ["companies", "company_code", "company_name"], ["economicGroups", "economic_group_key", "economic_group"],
       ["articles", "article_code", "article"], ["colors", "color_code", "color"], ["references", "reference", "reference"],
@@ -360,7 +366,7 @@ function rankingOptions(input: PortfolioQueryInput) {
 }
 async function ranking(ownerId: string, selected: PortfolioFilters, options: ReturnType<typeof rankingOptions>): Promise<PortfolioRankingPage> {
   const full = where(ownerId, selected), config = rankingDimensions[options.dimension];
-  return cachedRead(["ranking", full.sql, ...full.bindings, options], async () => {
+  return storedRead(ownerId, ["ranking", full.sql, ...full.bindings, options], async () => {
     const metric = options.metric === "quantity" ? "balanceQuantity" : "balanceValueCents";
     const result = await db().prepare(`SELECT r.${config.key} AS key, MAX(r.${config.label}) AS label, MAX(r.${config.code}) AS code,
       ${measureSql}, COUNT(*) OVER() AS groupCount FROM portfolio_rows r WHERE ${full.sql}
@@ -380,7 +386,7 @@ async function ranking(ownerId: string, selected: PortfolioFilters, options: Ret
 
 async function rowPage(ownerId: string, selected: PortfolioFilters): Promise<{ rows: PortfolioDashboard["rows"]; warnings?: string[] }> {
   const full = where(ownerId, selected);
-  const base = await cachedRead(["rows", full.sql, ...full.bindings, selected.page, selected.pageSize], async () => {
+  const base = await storedRead(ownerId, ["rows", full.sql, ...full.bindings, selected.page, selected.pageSize], async () => {
     // Read/sort the commercial page first. Product and image lookups must never
     // run once for every row in the complete ERP position before pagination.
     const result = await db().batch([

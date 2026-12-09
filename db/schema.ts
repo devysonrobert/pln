@@ -288,7 +288,7 @@ export const portfolioRows = sqliteTable("portfolio_rows", {
 }, (table) => [
   primaryKey({ columns: [table.ownerId, table.snapshotId, table.sourceRow] }),
   foreignKey({ columns: [table.ownerId, table.snapshotId, table.chunkIndex], foreignColumns: [portfolioChunks.ownerId, portfolioChunks.snapshotId, portfolioChunks.chunkIndex] }).onDelete("cascade"),
-  index("portfolio_rows_owner_period").on(table.ownerId, table.snapshotId, table.deliveryYear, table.isSaldos, table.deliveryMonth),
+  // portfolio_rows_owner_period removido (0020): era prefixo exato de portfolio_rows_analytics_cover e custava 1 escrita por linha importada.
   index("portfolio_rows_owner_reference").on(table.ownerId, table.snapshotId, table.reference),
   index("portfolio_rows_page_order").on(table.ownerId, table.snapshotId, table.deliveryYear, table.isSaldos, sql`${table.deliveryDate} DESC`, table.companyCode, table.orderCode, table.sourceRow),
   index("portfolio_rows_analytics_cover").on(table.ownerId, table.snapshotId, table.deliveryYear, table.isSaldos, table.deliveryMonth,
@@ -656,4 +656,14 @@ export const fiscalVaultRuns = sqliteTable("fiscal_vault_runs", {
   primaryKey({ columns: [table.ownerId, table.id] }),
   index("fiscal_vault_runs_company_date").on(table.ownerId, table.companyCnpj, table.startedAt),
   check("fiscal_vault_run_state_valid", sql`${table.state} IN ('running','ok','partial','error')`),
+]);
+
+/** Resultado de leitura já calculado para uma posição imutável (carteira concluída, base/seleção de títulos).
+ * A chave é o SHA-256 da consulta + ids das posições + filtros + data de referência; o valor nunca fica velho,
+ * expires_at só serve para limpeza. Pode ser apagado a qualquer momento: a leitura seguinte recalcula. */
+export const readCache = sqliteTable("read_cache", {
+  ownerId: text("owner_id").notNull(), cacheKey: text("cache_key").notNull(), namespace: text("namespace").notNull(),
+  valueJson: text("value_json").notNull(), createdAt: text("created_at").notNull(), expiresAt: text("expires_at").notNull(),
+}, table => [
+  primaryKey({ columns: [table.ownerId, table.cacheKey] }),
 ]);

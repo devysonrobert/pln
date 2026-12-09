@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { CatalogError } from "./catalog-auth";
+import { persistentRead } from "./read-cache";
 import { normalizeReceivableInvoice, normalizeReceivableText, receivableTitleStorageRecord, validateReceivableSourceRecord, validateReceivablesSelectionRecord } from "./receivables-csv";
 import { RECEIVABLES_LIMITS, RECEIVABLES_TITLE_FIELDS, type ReceivableTitle, type ReceivablesCompanyMapping, type ReceivablesContext, type ReceivablesFacets, type ReceivablesFilters, type ReceivablesHistory, type ReceivablesImportKind, type ReceivablesImportReview, type ReceivablesImportStatus, type ReceivablesMatrix, type ReceivablesSelectionEntry, type ReceivablesSelectionReview, type ReceivablesSnapshot, type ReceivablesSourceRecord, type ReceivablesSummary, type ReceivablesTitlePage, type ReceivablesWeek } from "./receivables-types";
 
@@ -171,10 +172,14 @@ export async function getReceivablesSection(owner: string, section: string, inpu
   if (section === "context") return getReceivablesContext(owner);
   if (section === "history") return history(owner, input);
   const p = await pin(owner, input);
-  if (section === "facets") return facets(owner, p);
-  if (section === "summary") return summary(owner, p);
-  if (section === "matrix") return matrix(owner, p);
-  if (section === "titles") return titles(owner, p);
+  // Base e seleção concluídas são imutáveis (ajuste manual cria outra seleção): o resultado depende só
+  // delas, da data de referência, do dia corrente e dos filtros, que formam a chave do cache persistente.
+  const stored = <T>(read: () => Promise<T>) => persistentRead(owner, `receivables.${section}`,
+    [p.baseId, p.selectionId, p.asOfDate, today(), Object.entries(p.filters).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)], read);
+  if (section === "facets") return stored(() => facets(owner, p));
+  if (section === "summary") return stored(() => summary(owner, p));
+  if (section === "matrix") return stored(() => matrix(owner, p));
+  if (section === "titles") return stored(() => titles(owner, p));
   if (section === "selection") return selectionReview(owner, p);
   throw new CatalogError("Seção financeira inválida.");
 }
