@@ -12,8 +12,8 @@ const TIMEOUT_MS = 30_000;
 export function createDfeTransport(requestImpl: typeof https.request = https.request, endpoints: Record<"homologation" | "production", string> = DFE_ENDPOINTS, action: string = DFE_SOAP_ACTION) {
   return async (material: TlsMaterial, soap: string, environment: "homologation" | "production"): Promise<string> => {
     const endpoint = new URL(endpoints[environment]);
-    // TLS 1.2 only: the Ambiente Nacional (IIS) asks for the client certificate after the handshake; under TLS 1.3 that is
-    // post-handshake authentication, which Node does not answer, and the server replies 403 without the A1 (08/12, cStat-less 403).
+    // TLS 1.2 only: the Ambiente Nacional refuses TLS 1.3 (checked 09/12 with openssl from the owner's PC) and asks for the
+    // client certificate through TLS 1.2 renegotiation, which Node answers with the configured A1 (checked against openssl s_server).
     const agent = new https.Agent({ keepAlive: false, maxSockets: 1, minVersion: "TLSv1.2", maxVersion: "TLSv1.2", rejectUnauthorized: true, ca: SEFAZ_TRUSTED_CA });
     try {
       return await new Promise<string>((resolve, reject) => {
@@ -36,7 +36,8 @@ export function createDfeTransport(requestImpl: typeof https.request = https.req
               // Diagnostic only: negotiated TLS version, server header and the error page title, sanitized and capped.
               const status = "HTTP_" + String(response.statusCode ?? 0), tls = (response.socket as TLSSocket).getProtocol?.() ?? "", server = String(response.headers.server ?? "");
               const parts: Buffer[] = []; let seen = 0;
-              const done = () => finish(new SefazTransportError("BRIDGE_HTTP_ERROR", status, `${tls} ${endpoint.hostname} server=${server} ${errorBodyHint(Buffer.concat(parts).toString("utf8"))}`));
+              const chain = (material.certificateChainPem.match(/BEGIN CERTIFICATE/g) ?? []).length;
+              const done = () => finish(new SefazTransportError("BRIDGE_HTTP_ERROR", status, `${tls} ${endpoint.hostname} server=${server} chain=${chain} ${errorBodyHint(Buffer.concat(parts).toString("utf8"))}`));
               response.on("data", (part: Buffer) => { if (seen < 4096) { parts.push(part); seen += part.length; } else response.destroy(); });
               response.on("end", done); response.on("close", done); response.on("error", done);
               return;
