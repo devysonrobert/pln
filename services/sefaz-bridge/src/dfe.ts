@@ -5,7 +5,7 @@ import { DFE_OPERATION, dfeEnvelopeKey, signCofreRelay, verifyCofreRelay } from 
 import { buildDistNsuRequest, DFE_IDLE_WAIT_MS, nextAllowedAt, normalizeNsu, parseDistResponse, type DfeDocument } from "../../../lib/fiscal-dfe-protocol";
 import { openSefazRequest } from "../../../lib/fiscal-sefaz-protocol";
 import type { DfeStore } from "./dfe-store";
-import type { TlsMaterial } from "./transport";
+import { safeHint, type TlsMaterial } from "./transport";
 
 export const DFE_MAX_REQUEST = 256 * 1024;
 /** gunzip output per docZip: one NF-e XML is capped at 1 MiB by the NF-e layout rules used in the ERP importer. */
@@ -40,7 +40,9 @@ function errorCode(error: unknown): string {
   const code = error && typeof error === "object" && "code" in error ? (error as { code: unknown }).code : undefined;
   const detail = error && typeof error === "object" && "detail" in error ? (error as { detail: unknown }).detail : "";
   const base = typeof code === "string" && /^[A-Z0-9_]{2,64}$/.test(code) ? code : "UNKNOWN";
-  return typeof detail === "string" && /^[A-Z0-9_]{2,64}$/.test(detail) ? base + ":" + detail : base;
+  const hint = error && typeof error === "object" && "hint" in error && typeof (error as { hint: unknown }).hint === "string" ? safeHint((error as { hint: string }).hint) : "";
+  const coded = typeof detail === "string" && /^[A-Z0-9_]{2,64}$/.test(detail) ? base + ":" + detail : base;
+  return hint ? coded + " | " + hint : coded;
 }
 const gunzip = async (base64: string) => {
   const bytes = gunzipSync(Buffer.from(base64, "base64"), { maxOutputLength: MAX_DOCUMENT_BYTES });
