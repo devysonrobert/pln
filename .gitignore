@@ -51,3 +51,8 @@ yarn-error.log*
 .migracao/
 wr-local.jsonc
 wr-new.jsonc
+
+# Claude Code (pessoal)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/agent-memory-local/
