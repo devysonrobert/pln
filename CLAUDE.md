@@ -23,7 +23,7 @@ Sistema de gestão da PLN (PLANE WEAR), confecção de moda masculina em São Pa
 
 ## Autonomia
 O Zé quer que você conduza. Planeje por escrito, siga em frente e registre as decisões no relatório (e em ADR, se estruturais). Pare e pergunte **somente** diante de:
-1. Ação irreversível ou em produção: deploy, migração ou exclusão de dados reais, emissão fiscal em produção, push, mensagem a cliente.
+1. Ação irreversível ou em produção: deploy, migração ou exclusão de dados reais, emissão fiscal em produção, push ou merge na `main`, mensagem a cliente.
 2. Quebra de contrato sem migração compatível: coleções, campos, rotas, webhooks ou env vars existentes.
 3. Custo recorrente novo (serviço pago, instância mínima, API paga), com estimativa mensal.
 4. Regra de negócio ambígua que altera valor financeiro ou fiscal: uma pergunta objetiva, com sua recomendação.
@@ -140,7 +140,7 @@ docs/              ARQUITETURA.md, MELHORIAS.md, adr/, specs/, integracoes/
 
 ## Git
 - Branch por tarefa; Conventional Commits em PT-BR (`feat(financeiro): baixa parcial de títulos`).
-- Commit só quando pedido; push e deploy nunca sem pedido explícito.
+- Commit e push livres na branch da tarefa (nunca na `main`); ao concluir, abra o PR. Merge na `main` e deploy só com pedido explícito do Zé. Nunca push forçado.
 
 ## Melhoria contínua
 - O que já existe também é escopo de melhoria. Todo relatório termina com **Onde melhorar**: até 3 pontos na área tocada ou vizinha, com local exato (arquivo:linha ou tela), impacto e esforço.
