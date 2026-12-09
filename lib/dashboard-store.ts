@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { CatalogError } from "./catalog-auth";
 import { normalizePortfolioText, portfolioSearchTerms } from "./portfolio-csv";
 import { normalizeReceivableText } from "./receivables-csv";
+import { persistentRead } from "./read-cache";
 import { selectedSql } from "./receivables-store";
 import {
   DASHBOARD_AGING, DASHBOARD_PAGE_SIZE, DASHBOARD_RANK_LIMIT,
@@ -81,16 +82,18 @@ export function dashboardFilters(input: Record<string, unknown>): Pinned["filter
   };
 }
 
-// Posições concluídas não mudam; a seleção muda com a revisão, que entra na chave.
+// Posições concluídas não mudam (carteira, base e seleção de títulos): a chave leva os ids
+// das posições, os filtros e a data de referência. 1º nível em memória do isolate; 2º no D1
+// (read_cache), que sobrevive entre isolates e é o que de fato poupa as varreduras.
 type CacheEntry = { json: string; expiresAt: number };
 const caches = new WeakMap<D1Database, Map<string, CacheEntry>>();
-async function cached<T>(parts: readonly unknown[], read: () => Promise<T>): Promise<T> {
+async function cached<T>(owner: string, namespace: string, parts: readonly unknown[], read: () => Promise<T>): Promise<T> {
   const database = db();
   let cache = caches.get(database);
   if (!cache) { cache = new Map(); caches.set(database, cache); }
-  const key = JSON.stringify(parts), current = Date.now(), hit = cache.get(key);
+  const key = JSON.stringify([owner, namespace, ...parts]), current = Date.now(), hit = cache.get(key);
   if (hit && hit.expiresAt > current) return JSON.parse(hit.json) as T;
-  const value = await read();
+  const value = await persistentRead(owner, `dashboard.${namespace}`, parts, read);
   if (cache.size >= CACHE_ENTRIES) for (const [entryKey, entry] of cache) if (entry.expiresAt <= current || cache.size >= CACHE_ENTRIES) cache.delete(entryKey);
   cache.set(key, { json: JSON.stringify(value), expiresAt: current + CACHE_TTL_MS });
   return value;
@@ -148,7 +151,7 @@ const zeros = (from: number, to = 10) => Array.from({ length: to - from + 1 }, (
 
 async function commercialOverview(owner: string, p: Pinned): Promise<DashboardCommercial> {
   const w = commercialWhere(owner, p);
-  const value = await cached(["commercial", w.sql, ...w.params, p.today], async (): Promise<Omit<DashboardCommercial, "ignored">> => {
+  const value = await cached(owner, "commercial", [w.sql, ...w.params, p.today], async (): Promise<Omit<DashboardCommercial, "ignored">> => {
     const top = (kind: string, key: string, label: string) => `SELECT * FROM (SELECT '${kind}' AS kind, ${key} AS key, MAX(${label}) AS label,
       SUM(balance_value_cents) AS v1, SUM(sold_value_cents) AS v2, ${zeros(3)}, COUNT(*) AS n FROM m GROUP BY ${key}
       ORDER BY v1 DESC, v2 DESC, label LIMIT ${DASHBOARD_RANK_LIMIT})`;
@@ -220,7 +223,7 @@ function financeChosen(owner: string, p: Pinned): Clause & { ignored: string[] }
 
 async function financeOverview(owner: string, p: Pinned): Promise<DashboardFinance> {
   const c = financeChosen(owner, p), t = p.today, b = agingBounds(t);
-  const value = await cached(["finance", c.sql, ...c.params, p.finance?.selectionId, p.finance?.revision, t], async (): Promise<Omit<DashboardFinance, "ignored" | "scope">> => {
+  const value = await cached(owner, "finance", [c.sql, ...c.params, p.finance?.selectionId, p.finance?.revision, t], async (): Promise<Omit<DashboardFinance, "ignored" | "scope">> => {
     const top = (kind: string, key: string, label: string) => `SELECT * FROM (SELECT '${kind}' AS kind, ${key} AS key, MAX(${label}) AS label,
       SUM(b) AS v1, SUM(CASE WHEN d < ? THEN b ELSE 0 END) AS v2, ${zeros(3)}, COUNT(*) AS n FROM m GROUP BY ${key}
       ORDER BY v1 DESC, label LIMIT ${DASHBOARD_RANK_LIMIT})`;
@@ -275,31 +278,38 @@ export async function getDashboardRows(owner: string, input: Record<string, unkn
   if (source === "commercial") {
     if (!p.commercial) return empty;
     const w = commercialWhere(owner, p);
-    const [count, page] = await db().batch([
-      db().prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(r.balance_value_cents), 0) AS totalCents FROM portfolio_rows r WHERE ${w.sql}`).bind(...w.params),
-      db().prepare(`SELECT r.source_row AS sourceRow, r.company_code AS companyCode, r.company_name AS companyName, r.order_code AS orderCode,
-          r.economic_group AS economicGroup, r.reference, r.article, r.color, r.collection, r.delivery_date AS deliveryDate,
-          r.sold_quantity AS soldQuantity, r.invoiced_quantity AS invoicedQuantity, r.balance_quantity AS balanceQuantity,
-          r.sold_value_cents AS soldCents, r.invoiced_value_cents AS invoicedCents, r.balance_value_cents AS balanceCents
-        FROM portfolio_rows r WHERE ${w.sql} ORDER BY r.balance_value_cents DESC, r.delivery_date, r.source_row LIMIT ? OFFSET ?`).bind(...w.params, pageSize, offset),
-    ]);
-    const totals = count.results[0] as { total: number; totalCents: number };
-    return { source, rows: page.results as unknown as DashboardCommercialRow[], total: safe(totals.total), totalCents: safe(totals.totalCents), page: pageNumber, pageSize };
+    return cached(owner, "rows.commercial", [w.sql, ...w.params, pageNumber, pageSize], async () => {
+      const [count, page] = await db().batch([
+        db().prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(r.balance_value_cents), 0) AS totalCents FROM portfolio_rows r WHERE ${w.sql}`).bind(...w.params),
+        db().prepare(`SELECT r.source_row AS sourceRow, r.company_code AS companyCode, r.company_name AS companyName, r.order_code AS orderCode,
+            r.economic_group AS economicGroup, r.reference, r.article, r.color, r.collection, r.delivery_date AS deliveryDate,
+            r.sold_quantity AS soldQuantity, r.invoiced_quantity AS invoicedQuantity, r.balance_quantity AS balanceQuantity,
+            r.sold_value_cents AS soldCents, r.invoiced_value_cents AS invoicedCents, r.balance_value_cents AS balanceCents
+          FROM portfolio_rows r WHERE ${w.sql} ORDER BY r.balance_value_cents DESC, r.delivery_date, r.source_row LIMIT ? OFFSET ?`).bind(...w.params, pageSize, offset),
+      ]);
+      const totals = count.results[0] as { total: number; totalCents: number };
+      return { source, rows: page.results as unknown as DashboardCommercialRow[], total: safe(totals.total), totalCents: safe(totals.totalCents), page: pageNumber, pageSize };
+    });
   }
   if (!p.finance || (p.filters.finScope === "selected" && !p.finance.selectionId)) return empty;
   const c = financeChosen(owner, p);
-  const [count, page] = await db().batch([
-    db().prepare(`${c.sql} SELECT COUNT(*) AS total, COALESCE(SUM(t.balance_cents), 0) AS totalCents FROM chosen t WHERE t.selected = 1`).bind(...c.params),
-    db().prepare(`${c.sql} SELECT t.source_row AS sourceRow, t.company_code AS companyCode, t.company_alias AS companyAlias, t.note, t.duplicata,
-        t.title_type AS titleType, t.client_name AS clientName, t.economic_group AS economicGroup, t.representative,
-        t.issued_on AS issuedOn, t.effective_due_on AS effectiveDueOn, t.original_cents AS originalCents, t.balance_cents AS balanceCents
-      FROM chosen t WHERE t.selected = 1 ORDER BY t.effective_due_on, t.balance_cents DESC, t.source_row LIMIT ? OFFSET ?`).bind(...c.params, pageSize, offset),
-  ]);
-  const totals = count.results[0] as { total: number; totalCents: number }, today = Date.parse(`${p.today}T00:00:00Z`);
-  const rows = (page.results as unknown as Omit<DashboardFinanceRow, "daysLate">[]).map(row => ({
+  const stored = await cached(owner, "rows.finance", [c.sql, ...c.params, pageNumber, pageSize], async () => {
+    const [count, page] = await db().batch([
+      db().prepare(`${c.sql} SELECT COUNT(*) AS total, COALESCE(SUM(t.balance_cents), 0) AS totalCents FROM chosen t WHERE t.selected = 1`).bind(...c.params),
+      db().prepare(`${c.sql} SELECT t.source_row AS sourceRow, t.company_code AS companyCode, t.company_alias AS companyAlias, t.note, t.duplicata,
+          t.title_type AS titleType, t.client_name AS clientName, t.economic_group AS economicGroup, t.representative,
+          t.issued_on AS issuedOn, t.effective_due_on AS effectiveDueOn, t.original_cents AS originalCents, t.balance_cents AS balanceCents
+        FROM chosen t WHERE t.selected = 1 ORDER BY t.effective_due_on, t.balance_cents DESC, t.source_row LIMIT ? OFFSET ?`).bind(...c.params, pageSize, offset),
+    ]);
+    const totals = count.results[0] as { total: number; totalCents: number };
+    return { rows: page.results as unknown as Omit<DashboardFinanceRow, "daysLate">[], total: safe(totals.total), totalCents: safe(totals.totalCents) };
+  });
+  // Dias de atraso dependem de hoje: calculados fora do cache.
+  const today = Date.parse(`${p.today}T00:00:00Z`);
+  const rows = stored.rows.map(row => ({
     ...row, daysLate: Math.max(0, Math.round((today - Date.parse(`${row.effectiveDueOn}T00:00:00Z`)) / 86_400_000)),
   }));
-  return { source, rows, total: safe(totals.total), totalCents: safe(totals.totalCents), page: pageNumber, pageSize };
+  return { source, rows, total: stored.total, totalCents: stored.totalCents, page: pageNumber, pageSize };
 }
 
 function mergeOptions(lists: DashboardOption[][], key: (value: string) => string = value => value): DashboardOption[] {
@@ -312,7 +322,8 @@ function mergeOptions(lists: DashboardOption[][], key: (value: string) => string
 }
 export async function getDashboardFacets(owner: string): Promise<DashboardFacets> {
   const base = await positions(owner);
-  return cached(["facets", owner, base.commercial?.snapshotId, base.finance?.baseId], async () => {
+  // As listas dependem só das posições; `positions` (data de hoje, seleção, revisão) sai sempre fresco.
+  const lists = await cached(owner, "facets", [base.commercial?.snapshotId, base.finance?.baseId], async (): Promise<Omit<DashboardFacets, "positions">> => {
     const snap = base.commercial?.snapshotId ?? "", baseId = base.finance?.baseId ?? "";
     const r = await db().batch([
       db().prepare(`SELECT company_code AS value, MAX(company_name) AS label FROM portfolio_rows WHERE owner_id = ? AND snapshot_id = ? GROUP BY company_code LIMIT ${FACET_LIMIT}`).bind(owner, snap),
@@ -327,13 +338,13 @@ export async function getDashboardFacets(owner: string): Promise<DashboardFacets
     ]);
     const list = (index: number) => r[index].results as unknown as DashboardOption[];
     return {
-      positions: base,
       companies: mergeOptions([list(0), list(1)], canonicalCompany),
       groups: mergeOptions([list(2), list(3)]),
       representatives: mergeOptions([list(4), list(5)].map(items => items.map(item => ({ value: representativeName(String(item.value)), label: representativeName(String(item.label)) })))),
       references: mergeOptions([list(6)]), collections: mergeOptions([list(7)]),
     };
   });
+  return { positions: base, ...lists };
 }
 
 export async function getDashboardSection(owner: string, input: Record<string, unknown>): Promise<unknown> {
